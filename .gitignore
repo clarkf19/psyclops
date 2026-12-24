@@ -1,0 +1,10 @@
+# Saved runs hold eye pictures. They stay on this laptop.
+runs/
+
+# Downloaded by get-tracker.mjs
+public/lib/
+
+# Pictures and runs from test/show.mjs
+test/out/
+
+node_modules/

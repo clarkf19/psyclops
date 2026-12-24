@@ -1,0 +1,127 @@
+/* An old magic-show poster. The light paper also helps the camera see your eyes. */
+:root {
+  --paper: #f4e9d2;
+  --ray: #ecdcb9;
+  --ink: #211a14;
+  --soft: #5c4c3c;
+  --red: #b8321f;
+  --teal: #1c5650;
+  --gold: #a87524;
+  --card: #fffdf6;
+  --card-h: 25vh;
+  --card-w: calc(var(--card-h) * 0.72);
+  --serif: "Sitka Banner", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font: 18px/1.5 "Sitka Text", Georgia, serif;
+  font-variant-numeric: lining-nums;
+}
+
+main, section { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition: opacity 0.35s, visibility 0s 0.35s; }
+[data-scene="poster"] #poster, [data-scene="seat"] #seat, [data-scene="show"] #table, [data-scene="show"] #says, [data-scene="secret"] #secret, [data-scene="secret"] #says {
+  visibility: visible; opacity: 1; transition: opacity 0.35s;
+}
+
+/* Poster and seat */
+#poster, #seat {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 3vh 24px;
+  background: repeating-conic-gradient(from 0deg at 50% 30%, var(--paper) 0 6deg, var(--ray) 6deg 12deg);
+}
+#eye { width: min(46vh, 80vw); overflow: visible; }
+#eye .white { fill: var(--card); }
+#eye .iris { fill: var(--teal); }
+#eye .ring { fill: none; stroke: var(--ink); stroke-width: 5; }
+#eye .spade { fill: var(--ink); }
+#eye .shine { fill: #fff; }
+#eye .lid { fill: none; stroke: var(--ink); stroke-width: 11; stroke-linecap: round; }
+#eye .lid.thin { stroke-width: 5; }
+
+h1 { margin: 3vh 0 0; font: 700 clamp(44px, 11vh, 118px)/1 var(--serif); letter-spacing: -0.015em; color: var(--red); }
+h2 { margin: 0; font: 700 clamp(30px, 5.4vh, 56px)/1.1 var(--serif); }
+.lead { margin: 1.6vh 0 0; font-size: clamp(19px, 2.7vh, 28px); line-height: 1.35; }
+.small { margin: 1.8vh 0 0; font-size: 16px; color: var(--soft); max-width: 72ch; }
+.lead, .small { text-wrap: balance; }
+label.small { cursor: pointer; }
+input[type="checkbox"] { width: 17px; height: 17px; margin: 0 6px 0 0; vertical-align: -2px; accent-color: var(--red); }
+
+button {
+  min-height: 48px; padding: 10px 26px; border: 2px solid var(--ink); border-radius: 6px;
+  background: var(--card); color: var(--ink); font: 700 19px/1.2 var(--serif); cursor: pointer;
+}
+button.main { background: var(--red); border-color: var(--red); color: #fffaf0; }
+#poster button, #seat button { margin-top: 3.4vh; min-width: 190px; min-height: 56px; font-size: 23px; }
+button:hover:not(:disabled) { filter: brightness(1.08); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { background: transparent; border-color: #a3937c; color: #75654f; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+
+#ball { width: min(44vh, 80vw); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 7px solid var(--ink); background: var(--soft); }
+#camera { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+/* The table */
+.quiet, .quiet * { cursor: none !important; }
+#watch { position: absolute; left: 0; top: 0; width: 12vh; margin: -6.55vh 0 0 -6vh; overflow: visible; display: none; }
+#chain { position: absolute; left: 0; top: 0; width: 8px; margin-left: -4px; transform-origin: 4px 0; display: none;
+  background: radial-gradient(circle, var(--gold) 3px, transparent 3.6px) 0 100% / 8px 8px; }
+.swinging #watch, .swinging #chain { display: block; }
+#watch .gold { fill: var(--gold); }
+#watch .crown { fill: none; stroke: var(--gold); stroke-width: 4; }
+#watch .dial { fill: var(--card); }
+#watch .tick { stroke: var(--ink); stroke-width: 2; }
+#watch .hand { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+#watch .jewel { fill: var(--red); }
+#watch .shine { fill: #ffd9cf; }
+
+.card { position: absolute; left: 0; top: 0; width: var(--card-w); height: var(--card-h); margin: calc(var(--card-h) / -2) 0 0 calc(var(--card-w) / -2); padding: 0;
+  min-height: 0; border: 0; background: none; perspective: 900px; transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.3, 1); }
+.card:active:not(:disabled) { transform: inherit; }
+.card .turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 0.24s ease-in-out; }
+.card.up .turn { transform: none; }
+.card .front, .card .back { position: absolute; inset: 0; border-radius: 9px; backface-visibility: hidden; box-shadow: 0 0 0 1px rgb(33 26 20 / 0.28), 0 3px 9px rgb(33 26 20 / 0.2); }
+.card .front { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); color: var(--ink); font: 700 calc(var(--card-h) * 0.36)/0.95 var(--serif); }
+.card .front.red { color: var(--red); }
+.card .front span { font-size: calc(var(--card-h) * 0.32); line-height: 1; font-family: "Segoe UI Symbol", "Apple Symbols", serif; }
+.card .back { transform: rotateY(180deg); background: var(--red); }
+.card .back::after { content: ""; position: absolute; inset: 7%; border: 2px solid #f0c9a8; border-radius: 5px;
+  background: repeating-linear-gradient(45deg, #f0c9a8 0 1.5px, transparent 1.5px 11px), repeating-linear-gradient(-45deg, #f0c9a8 0 1.5px, transparent 1.5px 11px); }
+.choosing .card { cursor: pointer; }
+.choosing .card:hover .front { box-shadow: 0 0 0 4px var(--teal); }
+
+#star { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-size: 6vh; line-height: 1; color: var(--card); opacity: 0; transition: opacity 0.12s; text-shadow: 0 0 6px rgb(33 26 20 / 0.5); }
+#star.on { opacity: 1; animation: beat 0.4s ease-in-out infinite alternate; }
+@keyframes beat { to { scale: 0.72; } }
+#dot { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--teal); opacity: 0; box-shadow: 0 0 0 3px #fff; }
+#dot.on { opacity: 0.75; }
+
+/* What it says */
+#says { z-index: 2; inset: auto 0 0; padding: 0 24px 3.2vh; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
+#line { margin: 0; font: 700 clamp(22px, 3.7vh, 40px)/1.2 var(--serif); text-wrap: balance; }
+#choices { display: flex; gap: 14px; margin-top: 1.8vh; pointer-events: auto; }
+#choices:empty { display: none; }
+.centred #says { inset: 0; padding-top: 34vh; }
+.reveal #says { inset: auto 0 0; padding-bottom: 7vh; }
+
+/* How it knew */
+#secret { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3vh 24px 17vh; text-align: center; }
+#boards { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.4vh 26px; margin-top: 3.4vh; max-width: 1240px; }
+#boards figure { margin: 0; width: 25vh; }
+#boards.few figure { width: 35vh; }
+#boards svg { display: block; width: 100%; background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; }
+#boards figcaption { margin-top: 8px; font-size: 17px; }
+#boards .place { fill: none; stroke: #b9a88c; stroke-width: 0.4; }
+#boards .yours { fill: #f3c4b6; stroke: var(--red); stroke-width: 0.8; }
+#boards .gaze { fill: var(--teal); }
+
+/* Numbers that stand as tall as letters. The font shorthand resets this, so it comes last. */
+h2, button, #line, .card .front { font-variant-numeric: lining-nums; }
+
+@media (max-width: 760px) { body { font-size: 16px; } #boards figure, #boards.few figure { width: 150px; } }
