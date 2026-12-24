@@ -1,10 +1,8 @@
 // The show: follow the watch, pick a card, shuffle, reveal.
 import { Eyes } from "./eyes.js";
-import { Reader, nextLayout, pickDeck } from "./cards.js";
+import { LOOK_MS, MOMENT_MS, Reader, nextLayout, pickDeck } from "./cards.js";
 import { SETTLE_MS, WATCH_MS, spots, watchAt } from "./path.js";
 
-const LOOK_MS = 3000;     // how long the cards stay face up
-const MOMENT_MS = 200;
 const SURE = 0.97;        // belief needed before it dares to name the card
 const FAIR = 0.5;         // less than this after the last shuffle, and it admits it can't tell
 const LEAST = 3, MOST = 8; // shuffles
@@ -325,7 +323,7 @@ async function explain({ verdict, right, played, card, off, tally }) {
     figure.append(board, caption);
     return figure;
   }));
-  $("score").textContent = `Right ${tally.right} of ${tally.all} so far. My reading of your eyes was off by about ${off.toFixed(1)} cm on a 16-inch screen.`;
+  $("score").textContent = `Right ${tally.right} of ${tally.all} so far. When the cards turned over, your eyes seemed about ${off.toFixed(1)} cm from your card, on a 16-inch screen.`;
   say("");
   mood();
   scene("secret");

@@ -41,7 +41,7 @@
     }
     const up = [...document.querySelectorAll(".card.up")];
     if (up.length < 12) { search = null; return centre; }
-    search ??= { found: now + 300 - 350 * Math.log(1 - Math.random()), other: up.filter((c) => !tried.includes(c))[0] };
+    search ??= { found: now + 400 - 1300 * Math.log(1 - Math.random()), other: up.filter((c) => !tried.includes(c))[0] };
     if (!tried.includes(search.other)) tried = [...tried.slice(-10), search.other];
     const secret = me.fickle ? search.other : up.find((c) => c.dataset.name === me.secret);
     if (now > hop.until) {
@@ -49,6 +49,7 @@
       hop = { until: now + 180 + 140 * Math.random(), at: middleOf(settled && !glance ? secret : up[Math.floor(Math.random() * 12)]) };
       if (!settled || glance || !search.settled) slip = [7 * bell(), 7 * bell()]; // nobody looks at the exact middle
       if (settled && !glance) search.settled = true;
+      me.settled = Boolean(search.settled); // tells the test they have found it
     }
     const mm = innerWidth / SCREEN_MM;
     return [hop.at[0] + slip[0] * mm, hop.at[1] + slip[1] * mm];

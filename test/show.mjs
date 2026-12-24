@@ -185,6 +185,7 @@ const scenes = {
     await press("Try again");
     const { secret } = await pickCard();
     tellLesson();
+    await until("them to find their card", () => page.evaluate(() => window.pretend.settled));
     await page.keyboard.press("v"); // shows a dot where it thinks they are looking
     const away = [];
     for (let i = 0; i < 40; i++) {

@@ -87,9 +87,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .card .turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 0.24s ease-in-out; }
 .card.up .turn { transform: none; }
 .card .front, .card .back { position: absolute; inset: 0; border-radius: 9px; backface-visibility: hidden; box-shadow: 0 0 0 1px rgb(33 26 20 / 0.28), 0 3px 9px rgb(33 26 20 / 0.2); }
-.card .front { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); color: var(--ink); font: 700 calc(var(--card-h) * 0.36)/0.95 var(--serif); }
+/* People look at the letter, so it sits in the exact middle, where the reader expects their eyes. */
+.card .front { display: grid; place-items: center; background: var(--card); color: var(--ink); font: 700 calc(var(--card-h) * 0.42)/1 var(--serif); }
 .card .front.red { color: var(--red); }
-.card .front span { font-size: calc(var(--card-h) * 0.32); line-height: 1; font-family: "Segoe UI Symbol", "Apple Symbols", serif; }
+.card .front span { position: absolute; inset: auto 0 6%; text-align: center; font-size: calc(var(--card-h) * 0.2); line-height: 1; font-family: "Segoe UI Symbol", "Apple Symbols", serif; }
 .card .back { transform: rotateY(180deg); background: var(--red); }
 .card .back::after { content: ""; position: absolute; inset: 7%; border: 2px solid #f0c9a8; border-radius: 5px;
   background: repeating-linear-gradient(45deg, #f0c9a8 0 1.5px, transparent 1.5px 11px), repeating-linear-gradient(-45deg, #f0c9a8 0 1.5px, transparent 1.5px 11px); }

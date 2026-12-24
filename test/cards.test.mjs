@@ -1,11 +1,11 @@
 // Checks that it works out the card a pretend person has in mind. Run: node --test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Reader, nextLayout, pickDeck } from "../public/cards.js";
+import { LOOK_MS, MOMENT_MS, Reader, nextLayout, pickDeck } from "../public/cards.js";
 import { spots } from "../public/path.js";
 import { random } from "./random.mjs";
 
-const ASPECT = 0.625, SCREEN_CM = 34.5, EVEN = Array(12).fill(1 / 12);
+const ASPECT = 0.625, SCREEN_CM = 34.5, EVEN = Array(12).fill(1 / 12), MOMENTS = Math.floor((LOOK_MS - 150) / MOMENT_MS);
 
 test("the deck has twelve cards that cannot be mixed up", () => {
   for (let i = 0; i < 200; i++) {
@@ -17,7 +17,7 @@ test("the deck has twelve cards that cannot be mixed up", () => {
 });
 
 /**
- * One pretend game. The eyes search, land on the card, and sometimes glance off.
+ * One pretend game. The eyes search, land on the card after about 1.7 s, and sometimes glance off.
  * miss: how far off the eye reading is on average. moved: how far it has slid since the watch.
  * squash: up-down movement read as smaller than it was. lost: share of shuffles where they never find the card.
  * wrong: share of shuffles where they settle on some other card.
@@ -33,8 +33,8 @@ function game(r, { miss = 3, moved = 0, squash = 0, lost = 0.05, wrong = 0, smar
     const middle = badness();
     reader.sawThemLookAt([0.5, ASPECT / 2], [0, 1, 2].map(() => read([0.5, ASPECT / 2], middle)));
     layout = nextLayout(reader.belief, layout, at, spread, r, smart ? 400 : 1);
-    const bad = at.map(badness), theirs = r() < wrong ? Math.floor(r() * 12) : card, findAt = r() < lost ? 99 : 3 + Math.floor(-Math.log(1 - r()) * 3), looks = [];
-    for (let k = 0, where = Math.floor(r() * 12); k < 13; k++) {
+    const bad = at.map(badness), theirs = r() < wrong ? Math.floor(r() * 12) : card, findAt = r() < lost ? 99 : 2 + Math.floor(-Math.log(1 - r()) * 7), looks = [];
+    for (let k = 0, where = Math.floor(r() * 12); k < MOMENTS; k++) {
       if (k >= findAt) where = r() < 0.06 ? Math.floor(r() * 12) : layout[theirs];
       else if (k % 2 === 0) where = Math.floor(r() * 12);
       looks.push(read(at[where], bad[where]));

@@ -4,7 +4,10 @@
 const RANKS = ["Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King"];
 const SUITS = [["Spades", "\u2660"], ["Hearts", "\u2665"], ["Clubs", "\u2663"], ["Diamonds", "\u2666"]];
 
-const FIND = 0.18;      // chance per moment that the person finds their card
+export const LOOK_MS = 4000;   // how long the cards stay face up
+export const MOMENT_MS = 200;  // looks are averaged over moments this long
+
+const FIND = 0.12;      // chance per moment that the person finds their card, which takes about 1.7 s
 const DRIFT = 0.03;     // chance per moment that they look away from it again
 const STRAY = 0.08;     // chance that a look points nowhere useful
 const TRUST = 0.35;     // looks close together repeat the same mistakes, so each counts for less
