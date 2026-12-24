@@ -36,18 +36,7 @@ interesting part of this project is getting **sure answers out of a sensor that 
 
 ## The pipeline
 
-```mermaid
-flowchart LR
-    A[Webcam<br/>30 fps] --> B[MediaPipe<br/>478 face landmarks]
-    B --> C[278 features<br/>irises, lids, head pose,<br/>eye pixels]
-    C --> D[Multi-kernel<br/>ridge regression]
-    D --> E[Drift correction]
-    E --> F[Hidden Markov model<br/>searching or found it?]
-    F --> G[Bayesian posterior<br/>card × drift]
-    G -->|not sure yet| H[Active learning<br/>picks the next shuffle]
-    H --> F
-    G -->|97% sure| I[It names your card]
-```
+![Webcam, face landmarks, 278 features, kernel ridge regression, drift correction, hidden Markov model, Bayesian posterior, and an active learning loop that picks the next shuffle until it is sure](docs/pipeline.svg)
 
 MediaPipe finds the face. Everything after that is written from scratch in plain JavaScript, down to the Cholesky solver.
 
@@ -56,7 +45,9 @@ MediaPipe finds the face. Everything after that is written from scratch in plain
 You follow a little flying monster with your eyes. Each frame becomes 16 eye measurements, 6 numbers for head pose, and a tiny
 256-pixel picture of both eyes. **Multi-kernel ridge regression** maps them to a point on the screen:
 
-$$k(a, b) = \alpha \left(1 + e_a^\top e_b\right)^2 + \beta\, h_a^\top h_b + \gamma\, p_a^\top p_b \qquad\qquad W = (K + \lambda I)^{-1} Y$$
+```math
+k(a, b) = \alpha \left(1 + e_a^\top e_b\right)^2 + \beta\, h_a^\top h_b + \gamma\, p_a^\top p_b \qquad\qquad W = (K + \lambda I)^{-1} Y
+```
 
 - **It tunes itself.** It tries 5 kernel mixes × 6 ridge strengths, plus 9 guesses of how far your eyes trail behind the monster.
 - **It doesn't fool itself.** Neighbouring frames are almost identical, so random cross-validation would leak. It leaves out whole
@@ -64,7 +55,9 @@ $$k(a, b) = \alpha \left(1 + e_a^\top e_b\right)^2 + \beta\, h_a^\top h_b + \gam
 - **It's fast.** Retraining for every fold would be far too slow in a browser. With $G = (K + \lambda I)^{-1}$, the errors on a left-out
   block $B$ come straight from the full model, with no retraining:
 
-$$r_B = G_{BB}^{-1}\,(G\,Y)_B$$
+```math
+r_B = G_{BB}^{-1}\,(G\,Y)_B
+```
 
 - **It ignores your wandering eyes.** Moments when you clearly looked elsewhere are found and dropped before the final fit.
 
@@ -74,7 +67,9 @@ One look proves nothing. You search, glance away, and stare at the wrong card. S
 model** (still searching, or found it), solved with the forward algorithm, and its evidence updates a joint posterior over the
 card $c$ and how far the readings have drifted $\delta$:
 
-$$P(c, \delta \mid g_{1:T}) \;\propto\; P(c, \delta) \prod_{\text{shuffles}} \; \sum_{z_{1:T}} P(z_{1:T}) \prod_{t} P(g_t \mid z_t, c, \delta)^{\,0.35}$$
+```math
+P(c, \delta \mid g_{1:T}) \;\propto\; P(c, \delta) \prod_{\text{shuffles}} \; \sum_{z_{1:T}} P(z_{1:T}) \prod_{t} P(g_t \mid z_t, c, \delta)^{\,0.35}
+```
 
 The power of 0.35 tempers the likelihood: looks close together repeat the same mistakes, so they shouldn't count as independent
 evidence. One extra hypothesis stands for *"they aren't thinking of any card"*, so it can admit that it can't tell.
@@ -87,7 +82,9 @@ The shuffles aren't random. This is **Bayesian experimental design**: it imagine
 cards it still suspects, by minimising how much they would overlap in the gaze model's own error (a weighted Bhattacharyya
 bound):
 
-$$\min_{\text{layout}} \; \sum_{i<j} \sqrt{b_i\, b_j}\; \exp\!\left(-\tfrac{1}{8}\, d_{ij}^2\right)$$
+```math
+\min_{\text{layout}} \; \sum_{i<j} \sqrt{b_i\, b_j}\; \exp\!\left(-\tfrac{1}{8}\, d_{ij}^2\right)
+```
 
 $b_i$ is how much it believes in card $i$, and $d_{ij}$ is how far apart two cards would lie, measured in gaze errors.
 
