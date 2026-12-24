@@ -1,4 +1,4 @@
-/* An old magic-show poster. The light paper also helps the camera see your eyes. */
+/* An old theatre. The stage is bright while it reads your eyes, because the light helps the camera, and dark for the reveals. */
 :root {
   --paper: #f4e9d2;
   --ray: #ecdcb9;
@@ -9,6 +9,10 @@
   --gold: #a87524;
   --bronze: #865a17;
   --card: #fffdf6;
+  --words: var(--ink);
+  --faint: var(--soft);
+  --cream: #fbeed2;
+  --gilt: #f3c566;
   --card-h: 25vh;
   --card-w: calc(var(--card-h) * 0.72);
   --serif: "Sitka Banner", "Palatino Linotype", Palatino, Georgia, serif;
@@ -22,10 +26,24 @@ body {
   height: 100vh;
   overflow: hidden;
   background: var(--paper);
-  color: var(--ink);
+  color: var(--words);
   font: 18px/1.5 "Sitka Text", Georgia, serif;
   font-variant-numeric: lining-nums;
 }
+
+.dark { --words: var(--cream); --faint: #d9bd97; }
+
+/* The house, with its lights down and two spotlights on the middle of the stage. */
+#house { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity 0.6s; background: radial-gradient(ellipse 62% 74% at 50% 42%, #6d2a1a 0, #34120e 52%, #160807 100%); }
+.dark #house { opacity: 1; }
+#house i { position: absolute; top: -14vh; width: 46vw; height: 122vh; filter: blur(26px); transform-origin: 50% 0; }
+#house i::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#ffcf7d66, #ffb95a24 55%, transparent 88%); clip-path: polygon(45% 0, 55% 0, 88% 100%, 12% 100%); }
+#house i:first-child { left: -12vw; rotate: -31deg; }
+#house i:last-child { right: -12vw; rotate: 31deg; }
+[data-scene="secret"] #house i { opacity: 0.25; }
+
+/* Curtains and dust. They lie over the stage, but under the words. */
+#magic { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
 main, section { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition: opacity 0.35s, visibility 0s 0.35s; }
 [data-scene="poster"] #poster, [data-scene="seat"] #seat, [data-scene="menu"] #menu, [data-scene="secret"] #secret,
@@ -36,22 +54,24 @@ main, section { position: absolute; inset: 0; visibility: hidden; opacity: 0; tr
 /* Poster and seat */
 #poster, #seat {
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 3vh 24px;
-  background: repeating-conic-gradient(from 0deg at 50% 30%, var(--paper) 0 6deg, var(--ray) 6deg 12deg);
 }
-#eye { width: min(46vh, 80vw); overflow: visible; }
-#eye .white { fill: var(--card); }
-#eye .iris { fill: var(--teal); }
-#eye .ring { fill: none; stroke: var(--ink); stroke-width: 5; }
-#eye .spade { fill: var(--ink); }
-#eye .shine { fill: #fff; }
-#eye .lid { fill: none; stroke: var(--ink); stroke-width: 11; stroke-linecap: round; }
-#eye .lid.thin { stroke-width: 5; }
+#seat { background: repeating-conic-gradient(from 0deg at 50% 30%, var(--paper) 0 6deg, var(--ray) 6deg 12deg); }
+#poster { z-index: 2; }
+#eye { width: min(44vh, 80vw); overflow: visible; filter: drop-shadow(0 6px 22px rgb(0 0 0 / 0.55)); animation: blink 7s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.06); } }
+.eye .white { fill: var(--card); }
+.eye .iris { fill: var(--teal); }
+.eye .ring { fill: none; stroke: var(--ink); stroke-width: 5; }
+.eye .spade { fill: var(--ink); }
+.eye .shine { fill: #fff; }
+.eye .lid { fill: none; stroke: var(--ink); stroke-width: 11; stroke-linecap: round; }
+.eye .lid.thin { stroke-width: 5; }
 
-h1 { margin: 3vh 0 0; font: 700 clamp(44px, 11vh, 118px)/1 var(--serif); letter-spacing: -0.015em; color: var(--red); }
+h1 { margin: 3vh 0 0; font: 700 clamp(44px, 11vh, 118px)/1 var(--serif); letter-spacing: -0.015em; color: var(--gilt); text-shadow: 0 3px 0 #7a3d0c, 0 8px 26px rgb(0 0 0 / 0.6); }
 h2 { margin: 0; font: 700 clamp(30px, 5.4vh, 56px)/1.1 var(--serif); }
 h3 { margin: 0; font: 700 22px/1.2 var(--serif); }
 .lead { margin: 1.6vh 0 0; font-size: clamp(19px, 2.7vh, 28px); line-height: 1.35; }
-.small { margin: 1.8vh 0 0; font-size: 16px; color: var(--soft); max-width: 72ch; }
+.small { margin: 1.8vh 0 0; font-size: 16px; color: var(--faint); max-width: 72ch; }
 .lead, .small { text-wrap: balance; }
 label.small { cursor: pointer; }
 input[type="checkbox"] { width: 17px; height: 17px; margin: 0 6px 0 0; vertical-align: -2px; accent-color: var(--red); }
@@ -61,16 +81,23 @@ button {
   background: var(--card); color: var(--ink); font: 700 19px/1.2 var(--serif); cursor: pointer;
 }
 button.main { background: var(--red); border-color: var(--red); color: #fffaf0; }
-#poster button, #seat button { margin-top: 3.4vh; min-width: 190px; min-height: 56px; font-size: 23px; }
-button.plain { min-height: 40px; padding: 6px 14px; border-color: transparent; background: none; font: 16px/1.2 "Sitka Text", Georgia, serif; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
-#sound { position: absolute; z-index: 3; top: 10px; right: 12px; }
+#poster .lead, #poster .small { text-shadow: 0 1px 8px rgb(20 4 4 / 0.9); }
+#poster .small { color: #f3dcb8; }
+#poster button { background: var(--gilt); border-color: #7a3d0c; color: #2a120a; box-shadow: 0 0 34px rgb(243 197 102 / 0.4); }
+#poster button, #seat button { margin-top: 2.6vh; min-width: 190px; min-height: 56px; font-size: 23px; }
+button.plain { min-height: 40px; padding: 6px 14px; border-color: transparent; background: none; font: 16px/1.2 "Sitka Text", Georgia, serif; color: var(--faint); text-decoration: underline; text-underline-offset: 4px; }
+#sound { position: absolute; z-index: 4; top: 10px; right: 12px; }
 .quiet #sound { visibility: hidden; }
 button:hover:not(:disabled) { filter: brightness(1.08); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { background: transparent; border-color: #a3937c; color: #75654f; cursor: default; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.dark :is(button, input):focus-visible { outline-color: var(--cream); }
 
-#ball { width: min(44vh, 80vw); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 7px solid var(--ink); background: var(--soft); }
+/* A crystal ball on a brass stand. */
+#ball { position: relative; z-index: 1; width: min(44vh, 80vw); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--soft); box-shadow: 0 0 0 3px #caa15a, 0 0 60px rgb(243 197 102 / 0.75); }
+#ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse 26% 15% at 32% 15%, #fffd, #fff0), radial-gradient(circle at 46% 42%, transparent 52%, rgb(28 18 60 / 0.6) 71%); box-shadow: inset 0 -2vh 5vh rgb(255 226 170 / 0.45); }
+#stand { width: min(26vh, 48vw); height: 6vh; margin-top: -2.4vh; clip-path: polygon(6% 0, 94% 0, 78% 52%, 100% 100%, 0 100%, 22% 52%); background: linear-gradient(90deg, #6b430f, #e3b35a 32%, #9a661c 58%, #d9a548 80%, #5e3a0c); }
 #camera { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 
 /* Choosing a trick. The jewels hang above the bills, well away from anything there is to read. */
@@ -87,10 +114,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .lit .gem .jewel { animation: glint 1.1s ease-in-out infinite alternate; }
 @keyframes glint { to { fill: #dc4a35; } }
 .bill { position: absolute; left: 50%; top: 27vh; width: min(27vw, 50vh); height: 52vh; padding: 3vh 1.4vw 4.6vh; translate: -50% 0; border: 0; border-radius: 4px; color: #fffaf0;
-  display: flex; flex-direction: column; align-items: center; outline: 2px solid #fffaf0aa; outline-offset: -12px; transition: scale 0.4s, opacity 0.4s; }
-.bill.red { background: var(--red); }
-.bill.teal { background: var(--teal); }
-.bill.gold { background: var(--bronze); }
+  display: flex; flex-direction: column; align-items: center; outline: 2px solid #ffe2a6cc; outline-offset: -12px; box-shadow: 0 2px 3px rgb(33 26 20 / 0.35), 0 18px 34px -12px rgb(60 26 10 / 0.55); transition: scale 0.4s, opacity 0.4s, rotate 0.4s; }
+.bill.red { background: radial-gradient(ellipse at 50% 30%, #d4472f, #8f2012 95%); rotate: -1.2deg; }
+.bill.teal { background: radial-gradient(ellipse at 50% 30%, #2c7a71, #0f3b37 95%); }
+.bill.gold { background: radial-gradient(ellipse at 50% 30%, #a8711f, #5d3a0b 95%); rotate: 1.2deg; }
+#menu { background: repeating-conic-gradient(from 0deg at 50% 60%, var(--paper) 0 6deg, var(--ray) 6deg 12deg); }
 .bill svg { width: 86%; margin: auto; overflow: visible; }
 .bill h2 { font-size: clamp(24px, 4.5vh, 46px); text-wrap: balance; }
 .bill p { margin: 1.2vh 0 0; font: clamp(16px, 2.2vh, 22px)/1.3 "Sitka Text", Georgia, serif; text-wrap: balance; }
@@ -100,7 +128,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .bill .face .suit { font-family: "Segoe UI Symbol", "Apple Symbols", serif; }
 .bill .back rect { fill: #0000002e; stroke: var(--card); stroke-width: 2.5; }
 .bill .ghost rect { fill: none; stroke: var(--card); stroke-width: 2; stroke-dasharray: 5 5; }
-.offer.taken .bill { scale: 1.06; }
+.offer.taken .bill { scale: 1.08; rotate: 0deg; }
 #offers:has(.taken) .offer:not(.taken) { opacity: 0.25; transition: opacity 0.4s; }
 #rewatch { position: absolute; left: 12px; top: 10px; }
 
@@ -110,7 +138,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 #chain { position: absolute; left: 0; top: 0; width: 8px; margin-left: -4px; transform-origin: 4px 0; display: none;
   background: radial-gradient(circle, var(--gold) 3px, transparent 3.6px) 0 100% / 8px 8px; }
 .swinging #watch, .swinging #chain { display: block; }
-#watch .gold { fill: var(--gold); }
+#watch { will-change: transform; filter: drop-shadow(0 1vh 1.2vh rgb(60 34 6 / 0.35)); }
+#watch .gold { fill: #bf8a31; stroke: #7d5212; stroke-width: 2; }
 #watch .crown { fill: none; stroke: var(--gold); stroke-width: 4; }
 #watch .dial { fill: var(--card); }
 #watch .tick { stroke: var(--ink); stroke-width: 2; }
@@ -123,7 +152,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .card:active:not(:disabled) { transform: inherit; }
 .card .turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 0.24s ease-in-out; }
 .card.up .turn { transform: none; }
-.card.lady .front { box-shadow: 0 0 0 7px #e2a52b, 0 4px 22px rgb(168 117 36 / 0.7); }
+.card.lady .front { box-shadow: 0 0 0 7px #f0b63c, 0 0 46px rgb(255 196 84 / 0.9); }
+.dark.reveal .card.up .front { box-shadow: 0 0 0 1px rgb(33 26 20 / 0.28), 0 0 70px rgb(255 208 120 / 0.55); }
+.dark.reveal .card.lady .front { box-shadow: 0 0 0 8px #f0b63c, 0 0 90px rgb(255 196 84 / 0.95); }
 /* Small letters, so you can only read a card by looking right at it. */
 .card.small .front { font-size: calc(var(--card-h) * 0.17); }
 .card.small .front span { inset: auto 0 27%; font-size: calc(var(--card-h) * 0.12); }
@@ -136,9 +167,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .card .front { display: grid; place-items: center; background: var(--card); color: var(--ink); font: 700 calc(var(--card-h) * 0.42)/1 var(--serif); }
 .card .front.red { color: var(--red); }
 .card .front span { position: absolute; inset: auto 0 6%; text-align: center; font-size: calc(var(--card-h) * 0.2); line-height: 1; font-family: "Segoe UI Symbol", "Apple Symbols", serif; }
-.card .back { transform: rotateY(180deg); background: var(--red); }
-.card .back::after { content: ""; position: absolute; inset: 7%; border: 2px solid #f0c9a8; border-radius: 5px;
-  background: repeating-linear-gradient(45deg, #f0c9a8 0 1.5px, transparent 1.5px 11px), repeating-linear-gradient(-45deg, #f0c9a8 0 1.5px, transparent 1.5px 11px); }
+.card .back { transform: rotateY(180deg); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 100' fill='none' stroke='%23f3c98f'%3E%3Crect x='4' y='4' width='64' height='92' rx='4' stroke-width='1.6'/%3E%3Crect x='7' y='7' width='58' height='86' rx='2.5' stroke-width='.6'/%3E%3Cg stroke-width='.7'%3E%3Cpath d='M53.0 50.0L58.0 50.0M52.7 53.3L61.5 57.4M51.7 56.5L56.3 61.5M50.1 59.4L57.6 71.1M48.0 62.0L51.6 71.2M45.4 64.1L50.4 81.6M42.5 65.7L44.4 77.7M39.3 66.7L41.1 87.3M36.0 67.0L36.0 80.0M32.7 66.7L30.9 87.3M29.5 65.7L27.6 77.7M26.6 64.1L21.6 81.6M24.0 62.0L20.4 71.2M21.9 59.4L14.4 71.1M20.3 56.5L15.7 61.5M19.3 53.3L10.5 57.4M19.0 50.0L14.0 50.0M19.3 46.7L10.5 42.6M20.3 43.5L15.7 38.5M21.9 40.6L14.4 28.9M24.0 38.0L20.4 28.8M26.6 35.9L21.6 18.4M29.5 34.3L27.6 22.3M32.7 33.3L30.9 12.7M36.0 33.0L36.0 20.0M39.3 33.3L41.1 12.7M42.5 34.3L44.4 22.3M45.4 35.9L50.4 18.4M48.0 38.0L51.6 28.8M50.1 40.6L57.6 28.9M51.7 43.5L56.3 38.5M52.7 46.7L61.5 42.6'/%3E%3C/g%3E%3Cpath d='M18 50Q36 32 54 50 36 68 18 50Z' fill='%23741409' stroke-width='1.6'/%3E%3Ccircle cx='36' cy='50' r='7' fill='%23f3c98f'/%3E%3Cpath d='M36 45c1.500 3 4 4 4 6.500 0 2-2.400 2.500-3.400 1.200l.9 2.300h-3l.9-2.300c-1 1.300-3.400.8-3.400-1.200 0-2.500 2.500-3.500 4-6.500Z' fill='%23741409' stroke='none'/%3E%3C/svg%3E") 0 0 / 100% 100% #a52a18; }
 .choosing .card { cursor: pointer; }
 .choosing .card:hover:not(:disabled) :is(.front, .back) { box-shadow: 0 0 0 4px var(--teal); }
 
@@ -153,41 +182,50 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .counting .card { transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.3, 1), opacity 0.3s; }
 #lamps i { width: 5.4vh; height: 5.4vh; border: 3px solid var(--ink); border-radius: 50%; --sure: 0; transition: scale 0.2s, background-color 0.3s;
   background: color-mix(in srgb, var(--teal) calc(100% * var(--sure)), var(--card)); }
-#lamps i.on { background: var(--red); scale: 1.35; box-shadow: 0 0 0 1vh rgb(184 50 31 / 0.2); }
+#lamps i.on { background: radial-gradient(circle at 40% 35%, #ffd9a0, #e2492c 45%, #b8321f); scale: 1.35; box-shadow: 0 0 0 1vh rgb(226 73 44 / 0.22), 0 0 5vh rgb(226 73 44 / 0.7); }
+/* The secret number, written in dust. The dust settles first, then the digit shows through it. */
+#digits { position: absolute; left: 0; right: 0; top: 42%; translate: 0 -50%; display: flex; justify-content: center; gap: 3.5vw; pointer-events: none; }
+#digits b { width: 14vw; text-align: center; font: 700 min(46vh, 24vw)/1 "Palatino Linotype", Palatino, serif; color: var(--gilt); opacity: 0; transition: opacity 0.5s; text-shadow: 0 0 46px rgb(255 178 60 / 0.75); }
+#digits b.on { opacity: 0.82; }
 @keyframes beat { to { scale: 0.72; } }
 #dot { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--teal); opacity: 0; box-shadow: 0 0 0 3px #fff; }
 #dot.on { opacity: 0.75; }
-#trail { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0.78; }
+#trail { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; display: none; }
+[data-scene="secret"] #trail { display: block; }
 
 /* What it says */
-#says { z-index: 2; inset: auto 0 0; padding: 0 24px 3.2vh; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
+#says { z-index: 3; inset: auto 0 0; padding: 0 24px 3.2vh; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
 #line { margin: 0; font: 700 clamp(22px, 3.7vh, 40px)/1.2 var(--serif); text-wrap: balance; }
 #choices { display: flex; gap: 14px; margin-top: 1.8vh; pointer-events: auto; }
 #choices:empty { display: none; }
 .centred #says { inset: 0; padding-top: 34vh; }
 .reveal #says { inset: auto 0 0; padding-bottom: 7vh; }
 
+#secret { z-index: 3; pointer-events: none; }
 /* How it knew. The table shrinks into a screen, and the trick plays again on it. */
 #table { transform-origin: 0 0; transition: transform 0.7s cubic-bezier(0.3, 0.75, 0.3, 1), opacity 0.35s; }
-[data-scene="secret"] #table { transform: translate(3vw, 17vh) scale(0.6); overflow: hidden; background: #fbf3e0; box-shadow: 0 0 0 6px var(--ink); border-radius: 8px; }
+[data-scene="secret"] #table { transform: translate(3vw, 17vh) scale(0.6); overflow: hidden; background: #fbf3e0; box-shadow: 0 0 0 6px #7a4a12, 0 0 0 14px #d9a548, 0 0 0 17px #6b430f, 0 0 130px rgb(255 190 90 / 0.35); border-radius: 8px; }
 [data-scene="secret"] #dot { display: none; }
-#verdict { position: absolute; left: 3vw; top: 4.2vh; }
-#why { position: absolute; left: 3vw; top: 11.2vh; margin: 0; font-size: 18px; }
+#verdict { position: absolute; left: 3vw; top: 3.6vh; color: var(--gilt); }
+#why { position: absolute; left: 3vw; top: 10.4vh; margin: 0; font-size: 18px; }
 #score { position: absolute; left: 3vw; width: 60vw; top: 79.5vh; margin: 0; max-width: none; }
 #mind { position: absolute; left: 66vw; right: 3vw; top: 17vh; height: 60vh; display: flex; flex-direction: column; }
-#strip { width: 100%; aspect-ratio: 4; border-radius: 6px; box-shadow: 0 0 0 3px var(--ink); background: var(--soft); }
-#mind .small { margin: 8px 0 1.6vh; }
+/* A drawn eye that looks where they looked and blinks when they blinked. */
+#seer { flex: none; align-self: center; height: 19vh; margin-bottom: 1.6vh; overflow: visible; transition: transform 0.07s; filter: drop-shadow(0 0 24px rgb(255 190 90 / 0.45)); }
+#seer.shut { transform: scaleY(0.07); }
+.eye .lid { stroke: #150a06; }
 #bars { flex: 1; margin: 1vh 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5vh; min-height: 0; }
 #bars li { flex: 1; display: grid; grid-template-columns: 2.4em 1fr; align-items: center; min-height: 0; --sure: 0; }
 #bars b { font: 700 clamp(15px, 2.4vh, 22px)/1 var(--serif); font-variant-numeric: lining-nums; }
-#bars b.red { color: var(--red); }
-#bars i { height: 72%; border-radius: 3px; background: var(--teal); transform-origin: 0 50%; transform: scaleX(max(0.006, var(--sure))); transition: transform 0.16s linear; }
-#bars .yours i { background: var(--red); }
-#count { margin: auto 0 1vh; text-align: center; font: 700 26vh/0.9 var(--serif); font-variant-numeric: lining-nums; color: var(--red); }
+#bars b.red { color: #ff8d76; }
+#bars i { height: 72%; border-radius: 3px; background: #4fa79b; transform-origin: 0 50%; transform: scaleX(max(0.006, var(--sure))); transition: transform 0.16s linear; }
+#bars .yours i { background: var(--gilt); box-shadow: 0 0 22px rgb(243 197 102 / 0.55); }
+#bars .yours b { color: var(--gilt); }
+#count { margin: auto 0 1vh; text-align: center; font: 700 24vh/0.9 var(--serif); font-variant-numeric: lining-nums; color: var(--gilt); }
 #countWords { margin: 0 0 auto; text-align: center; font: 700 clamp(18px, 2.8vh, 28px)/1.2 var(--serif); }
 #bars:not(:empty) ~ :is(#count, #countWords), #bars:empty { display: none; }
 
-@media (prefers-reduced-motion: reduce) { .hunting .card .turn, .lit .gem .jewel, #star.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #eye, .hunting .card .turn, .lit .gem .jewel, #star.on { animation: none; } }
 
 /* Numbers that stand as tall as letters. The font shorthand resets this, so it comes last. */
 h2, h3, button, #line, .card .front { font-variant-numeric: lining-nums; }

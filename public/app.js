@@ -1,12 +1,13 @@
 // The show: learn the eyes from a swinging watch, then let them choose a trick.
 import { cardTrick } from "./card_trick.js";
+import * as magic from "./magic.js";
 import { ladyTrick } from "./lady_trick.js";
 import { numberTrick } from "./number_trick.js";
 import { SETTLE_MS, WATCH_MS, watchAt } from "./path.js";
 import { expectedSpread } from "./reader.js";
 import { replay } from "./replay.js";
 import { isOn, sound, speak, toggle, wake } from "./sound.js";
-import { $, Stopped, ask, eyes, guard, hush, lookedAt, looks, middle, mood, onLook, pause, round, say, scene, show, stop, unguard, unlessStopped, wait } from "./stage.js";
+import { $, SCREEN_CM, Stopped, ask, eyes, guard, hush, lookedAt, looks, middle, mood, onLook, pause, round, say, scene, show, stop, unguard, unlessStopped, wait } from "./stage.js";
 
 const TRICKS = [cardTrick, numberTrick, ladyTrick];
 
@@ -37,7 +38,10 @@ function checkSeat() {
 }
 
 async function sit() {
+  mood();
   scene("seat");
+  sound.curtain();
+  magic.curtain(1, 1700);
   try {
     await eyes.start($("camera"));
   } catch (err) {
@@ -60,9 +64,12 @@ function hangWatch(ms) {
   $("chain").style.transform = `translate(${top[0]}px, ${top[1]}px) rotate(${lean}rad)`;
 }
 
+let sitting = 0; // which watch lesson the scores belong to
+
 async function lesson() {
   show.aspect = innerHeight / innerWidth;
   scene("show");
+  magic.still();
   mood("swinging");
   $("cards").replaceChildren();
   hangWatch(0);
@@ -81,11 +88,15 @@ async function lesson() {
     if (ms < WATCH_MS) requestAnimationFrame(swing); else resolve();
   })));
   await pause(300);
+  magic.burst($("watch"), { n: 1100, power: 620 });
+  sound.vanish();
   mood("centred");
   const taken = looks.filter((l) => l.t >= began && l.t < began + WATCH_MS);
   const samples = taken.filter((l) => l.seen && !l.blink).map(({ t, e, h, p }) => ({ t: t - began, e, h, p }));
   const [learned] = await Promise.all([unlessStopped(eyes.learn(samples, show.aspect)), say("Now I know your eyes.", 1500)]);
   show.lesson = await save("watch", { screen: [innerWidth, innerHeight, devicePixelRatio], camera: [$("camera").videoWidth, $("camera").videoHeight], learned, settle: SETTLE_MS }, taken, began);
+  sitting = Date.now();
+  keepScore({ trick: "watch", result: learned.ok ? "right" : "refused", off: SCREEN_CM * learned.error, lag: learned.lag });
   if (!learned.ok) {
     say("I couldn't follow your eyes. Put more light on your face, sit a bit closer, and keep your head still.");
     await ask("Try again");
@@ -96,10 +107,18 @@ async function lesson() {
 
 // ---------- Choosing a trick ----------
 
+/** Closes (0) or opens (1) the curtains between scenes. */
+function sweep(where) {
+  sound.curtain();
+  return unlessStopped(magic.curtain(where, where ? 950 : 650));
+}
+
 /** Returns the trick they rest their eyes on or click, or nothing if they want the watch again. */
 async function menu() {
+  await sweep(0);
   scene("menu");
   mood();
+  sweep(1);
   $("cards").replaceChildren();
   const offers = [...document.querySelectorAll(".offer")], bills = offers.map((o) => o.querySelector(".bill"));
   offers.forEach((o) => o.classList.remove("taken"));
@@ -117,7 +136,11 @@ async function menu() {
     clearTimeout(help);
     sound.chosen();
     offers[i]?.classList.add("taken");
-    if (i >= 0) await pause(650);
+    if (i >= 0) {
+      magic.burst(offers[i].querySelector(".gem"), { n: 900, power: 700 });
+      await pause(750);
+      await sweep(0);
+    }
     return TRICKS[i];
   } finally {
     clearTimeout(help);
@@ -130,14 +153,17 @@ async function menu() {
 
 /** Shows the trick again from the inside. Returns true to play the same trick once more. */
 async function explain(result) {
-  if (!result) return true;
-  const { trick, right, verdict, why, note, run } = result, tally = count(trick, right);
+  const { trick, right, refused, verdict, why, note, run, score } = result;
+  keepScore({ trick, result: refused ? "refused" : right ? "right" : "wrong", ...score });
+  if (refused) return true;
+  const tally = count(trick, right);
   save(trick, { lesson: show.lesson, right, ...run }, result.looks, run.began);
   $("verdict").textContent = verdict;
   $("why").textContent = why;
   $("score").textContent = `${trick === "lady" ? `She has escaped ${tally.right} of ${tally.all} times.` : `Right ${tally.right} of ${tally.all} so far.`} ${note}`;
   hush();
-  mood();
+  magic.still();
+  mood("dark");
   scene("secret");
   const over = replay(result);
   try {
@@ -155,7 +181,27 @@ function count(trick, right) {
   return tally;
 }
 
-// ---------- Saving a run, only if asked ----------
+// ---------- Keeping the score ----------
+
+/** Every game counts, so the total is honest. It holds how the game went, not the secret, and nothing about the eyes. */
+async function keepScore(score) {
+  if (!show.canSave) return false;
+  try {
+    return (await fetch("api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sitting, ...score }) })).ok;
+  } catch {
+    return false; // the show goes on
+  }
+}
+
+/** Games from before scores were kept are only counted in this browser, so they are written down once. */
+async function keepEarlier() {
+  if (localStorage.getItem("scoresKept")) return;
+  const all = Object.entries(JSON.parse(localStorage.getItem("tallies") || "{}"));
+  localStorage.setItem("scoresKept", "yes");
+  for (const [trick, tally] of all) if (!(await keepScore({ trick, result: "earlier", ...tally }))) localStorage.removeItem("scoresKept");
+}
+
+// ---------- Saving a whole run, only if asked ----------
 
 const pack = (l, began) => ({
   t: Math.round(l.t - began), blink: l.blink, gaze: l.gaze && round(l.gaze, 4), e: l.seen ? round(l.e) : null, h: l.seen ? round(l.h) : null,
@@ -192,7 +238,8 @@ addEventListener("keydown", (e) => {
   if (e.key === "m" || e.key === "M") $("sound").click();
 });
 showSound();
-fetch("api/ready").then((r) => r.ok && r.json()).then((r) => { show.canSave = Boolean(r?.ready); $("keepRow").hidden = !show.canSave; }, () => {});
+magic.overture();
+fetch("api/ready").then((r) => r.ok && r.json()).then((r) => { show.canSave = Boolean(r?.ready); $("keepRow").hidden = !show.canSave; return show.canSave && keepEarlier(); }, () => {});
 
 $("start").onclick = async () => {
   wake();
@@ -204,15 +251,18 @@ $("start").onclick = async () => {
       const trick = await menu();
       if (!trick) { show.learned = null; continue; }
       scene("show");
+      sweep(1).catch(() => {}); // the trick begins as they open
       while (await explain(await trick())) scene("show");
     } catch (err) {
       if (!(err instanceof Stopped)) throw err;
       unguard();
+      magic.still();
       speak("");
       $("star").classList.remove("on");
       $("cards").replaceChildren();
       $("choices").replaceChildren();
-      if (err.message === "camera") return scene("seat");
+      $("digits").replaceChildren();
+      if (err.message === "camera") { mood(); return scene("seat"); }
       if (err.message === "size") show.learned = null; // what it learned only fits the old screen
       scene("show");
       mood("centred");

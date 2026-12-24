@@ -1,4 +1,4 @@
-// Checks that it can learn where a pretend person looks. Run: node --test
+// Checks that it can learn where a pretend person looks. Run: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import { learn, look } from "../public/gaze.js";

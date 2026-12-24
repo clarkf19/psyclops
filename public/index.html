@@ -9,9 +9,11 @@
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
-<body data-scene="poster">
+<body data-scene="poster" class="dark">
+  <div id="house" aria-hidden="true"><i></i><i></i></div>
+  <canvas id="magic" aria-hidden="true"></canvas>
   <main id="poster">
-    <svg id="eye" viewBox="-200 -110 400 220" aria-hidden="true">
+    <svg id="eye" class="eye" viewBox="-200 -110 400 220" aria-hidden="true">
       <path class="white" d="M-190 0Q0-170 190 0 0 170-190 0Z"/>
       <g id="pupil">
         <circle class="iris" r="66"/>
@@ -25,12 +27,13 @@
     <h1>The Mind Reader</h1>
     <p class="lead">Three tricks. One webcam. It knows where you look.</p>
     <button id="start" class="main">Start</button>
-    <p class="small">It uses your webcam to follow your eyes. The video stays on this laptop.</p>
-    <label id="keepRow" class="small" hidden><input type="checkbox" id="keep"> Save my runs here to help improve it (includes tiny pictures of my eyes)</label>
+    <p class="small">It uses your webcam to follow your eyes. The video never leaves this laptop. It keeps the score, but no pictures.</p>
+    <label id="keepRow" class="small" hidden><input type="checkbox" id="keep"> Also save my runs here to help improve it (this one does include tiny pictures of my eyes)</label>
   </main>
 
   <section id="seat" aria-label="Get ready">
     <div id="ball"><video id="camera" muted playsinline></video></div>
+    <div id="stand" aria-hidden="true"></div>
     <p id="hint" class="lead" role="status">Getting ready</p>
     <button id="begin" class="main" disabled>Begin</button>
     <p class="small">Sit fairly close, with light on your face. It goes full screen.</p>
@@ -50,8 +53,8 @@
     <div id="chain"></div>
     <div id="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div id="cards"></div>
+    <div id="digits" aria-hidden="true"></div>
     <div id="star" aria-hidden="true">★</div>
-    <canvas id="trail" aria-hidden="true"></canvas>
     <div id="dot" aria-hidden="true"></div>
   </section>
 
@@ -107,8 +110,6 @@
     <h2 id="verdict"></h2>
     <p id="why" class="small"></p>
     <div id="mind">
-      <canvas id="strip" width="64" height="16" aria-hidden="true"></canvas>
-      <p class="small">What it sees of your eyes</p>
       <h3 id="step"></h3>
       <ol id="bars" aria-hidden="true"></ol>
       <p id="count"></p>
@@ -117,6 +118,7 @@
     <p id="score" class="small"></p>
   </section>
 
+  <canvas id="trail" aria-hidden="true"></canvas>
   <button id="sound" class="plain"></button>
 </body>
 </html>

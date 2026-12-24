@@ -10,6 +10,9 @@ Three magic tricks that read your eyes through an ordinary webcam.
 First a pocket watch swings across the screen and you follow it for about 25 seconds. That is how it learns your eyes.
 Then you choose a trick by looking at it. Each trick ends with a replay of what your eyes did and how its guesses changed.
 
+It is staged like an old theatre: velvet curtains, spotlights, and thousands of specks of gold dust that gather into your
+card's suit or write your number.
+
 It cannot read thoughts. It works out what you keep looking at, and it says so when it can't tell.
 
 ## Run it
@@ -33,12 +36,20 @@ Keys: **V** shows a dot where it thinks you are looking, and **M** turns the sou
 | Choosing the shuffle | Cards that are still in the running are dealt far apart, so each look tells it more. Digits stay in counting order, so they are quick to find, but each round starts from a different one. | `public/cards.js`, `public/number.js` |
 | Hiding the Queen | She leaves when your eyes come within a third of the screen, and goes somewhere far away that you have just checked. | `public/lady.js` |
 
+The curtains and dust are WebGL shaders in `public/magic.js`. The dust and curtains always stop while your eyes are being read,
+so they can't pull your eyes away or slow the camera down.
+
 Each trick has its own file: `card_trick.js`, `number_trick.js` and `lady_trick.js`. They share `stage.js`, and
 `replay.js` shows how it knew. Everything runs in the browser on your laptop.
 
 ## Privacy
 
-The video never leaves the page. Nothing is saved unless you tick "Save my runs". Then the readings, the card or
+The video never leaves the page. Every game adds one line to `runs/scores.jsonl`: the time, the trick, whether it was right,
+how sure it was and how long it took. It never holds your card, your number or anything about your eyes. A "right" for
+Find the Lady means she got away. "refused" means it admitted it couldn't tell, and "earlier" is a total from before
+scores were kept.
+
+Nothing else is saved unless you tick "Also save my runs". Then the readings, the card or
 number you chose, and tiny 32 x 16 pictures of your eyes go into `runs/` on your laptop, which Git ignores.
 Don't use a real PIN as your secret number.
 
@@ -46,7 +57,7 @@ It only speaks with voices installed on the laptop, because online voices send e
 
 ## Test it
 
-    node --test                  # the maths and the server, with simulated people
+    npm test                     # the maths and the server, with simulated people
     node test/show.mjs           # the whole show in Chrome, with a drawn face as the webcam (needs Playwright)
     node test/show.mjs number    # one scene of it
 

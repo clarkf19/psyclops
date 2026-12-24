@@ -1,5 +1,6 @@
 // What every trick shares: the table, the words, the buttons, and what the eyes did lately.
 import { Eyes } from "./eyes.js";
+import * as magic from "./magic.js";
 import { MOMENT_MS, slideOf } from "./reader.js";
 import { sound, speak } from "./sound.js";
 
@@ -176,6 +177,7 @@ export function clickCard(cards, wrong = -1) {
 
 /** Everyone looks at the star, so it shows how far the readings have slid. Returns a way to read them a little later. */
 export async function star() {
+  magic.still(); // nothing may pull their eyes away while it is reading them
   const at = performance.now();
   sound.star();
   $("star").classList.add("on");

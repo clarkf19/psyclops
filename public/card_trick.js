@@ -1,5 +1,6 @@
 // Trick one: think of a card, and it names it.
 import { LOOK_MS, nextLayout, pickDeck } from "./cards.js";
+import * as magic from "./magic.js";
 import { spots } from "./path.js";
 import { Reader } from "./reader.js";
 import { sound } from "./sound.js";
@@ -64,7 +65,7 @@ export async function cardTrick() {
     say(rounds.length ? "I don't think you looked at your card. Look right at it each time and I'll get it."
       : "I kept losing your eyes. Face the screen, with light on your face, and we'll go again.");
     await ask("Go again");
-    return null;
+    return { trick: "card", refused: true, score: { rounds: rounds.length } };
   }
 
   // The reveal.
@@ -74,18 +75,8 @@ export async function cardTrick() {
     card = -1;
     truth = await which("You beat me. Which one was it?");
   } else {
-    mood("quiet", "reveal");
-    sound.drum(2.3);
-    await say(sure >= SURE ? "I have it." : "You're hard to read, but I think I have it.", 1500);
-    cards.forEach((c, i) => { if (i !== card) c.style.opacity = 0; });
-    cards[card].style.zIndex = 5;
-    put(cards[card], [0.5, show.aspect * 0.42], { size: 2.1 });
-    await pause(900);
-    cards[card].classList.add("up");
-    sound.reveal();
-    say(`Your card is the ${deck[card].name}.`);
-    await pause(900);
-    mood("reveal");
+    await unmask();
+    mood("dark", "reveal");
     if ((await ask("That's my card", "Wrong card")) === 1) truth = await which("Which one was it?");
   }
 
@@ -97,8 +88,43 @@ export async function cardTrick() {
     return sum + Math.hypot(middle(late.map((g) => g[0])) - at[0], middle(late.map((g) => g[1])) - at[1]) / rounds.length;
   }, 0);
 
+  /** The lights go down. The cards it has ruled out turn to dust, least likely first, and the dust shows the suit. */
+  async function unmask() {
+    const centre = [0.5, show.aspect * 0.42], [x, y] = centre.map((v) => v * innerWidth), last = cards[card];
+    const doomed = cards.map((_, i) => i).filter((i) => i !== card).sort((a, b) => belief[a] - belief[b]);
+    mood("quiet", "dark", "reveal");
+    magic.around(x, y);
+    sound.deal();
+    [...doomed, card].forEach((i, k) => {
+      const a = (k / 12) * 2 * Math.PI;
+      put(cards[i], [centre[0] + 0.33 * Math.sin(a), centre[1] - 0.165 * Math.cos(a)], { tilt: 24 * Math.sin(a), size: 0.5 });
+    });
+    const said = say(sure >= SURE ? "I have it." : "You're hard to read, but I think I have it.", 1500);
+    sound.drum(3.7);
+    await pause(700);
+    for (const [k, i] of doomed.entries()) {
+      magic.burst(cards[i], { n: 950, tints: deck[card].red ? magic.CARD : magic.GOLD, swirl: true });
+      cards[i].style.opacity = 0;
+      sound.dust(k);
+      await pause(125);
+    }
+    await said;
+    last.style.zIndex = 5;
+    last.style.opacity = 0;
+    put(last, centre, { size: 0.12 });
+    magic.form(deck[card].symbol, [x, y], innerHeight * 0.56, { font: '"Segoe UI Symbol", "Apple Symbols", serif' });
+    await pause(1050);
+    magic.scatter(1100);
+    last.style.opacity = 1;
+    put(last, centre, { size: 2.1, up: true });
+    sound.reveal();
+    say(`Your card is the ${deck[card].name}.`);
+    await pause(900);
+  }
+
   /** Turns the cards over so they can point out the real one. */
   async function which(question) {
+    magic.still();
     mood("choosing");
     say(question);
     cards.forEach((c) => { c.style.opacity = 1; c.style.zIndex = ""; });
@@ -111,6 +137,7 @@ export async function cardTrick() {
     verdict: right ? `Got it in ${rounds.length} shuffles` : card < 0 ? "You beat me" : "I got that one wrong",
     why: "The line is where I think you looked. The bars are how sure I was of each card.",
     note: `When the cards turned over, your eyes seemed about ${off.toFixed(1)} cm from your card, on a 16-inch screen.`,
+    score: { sure, off, rounds: rounds.length },
     names: deck.map((c) => c.short + c.symbol), reds: deck.map((c) => c.red),
     faces: deck, truth: [truth],
     takes: rounds.map((r, i) => ({

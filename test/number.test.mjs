@@ -1,4 +1,4 @@
-// Checks that it reads a secret number from a pretend person's eyes. Run: node --test
+// Checks that it reads a secret number from a pretend person's eyes. Run: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BEATS, LEAST, MOST, OVER_MS, SKIP_MS, SURE, digitSpots, guess, nextOrder } from "../public/number.js";

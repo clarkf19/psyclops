@@ -44,6 +44,14 @@ const picture = (name) => page.screenshot({ path: path.join(OUT, `${scene}-${nam
 const person = (now) => page.evaluate((n) => Object.assign(window.pretend, n), now);
 const latest = (kind) => { const f = readdirSync(RUNS).filter((n) => n.endsWith(`${kind}.json`)).sort().at(-1); return JSON.parse(readFileSync(path.join(RUNS, f), "utf8")); };
 
+const scores = () => readFileSync(path.join(RUNS, "scores.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+/** How the games so far were written down, checked against what should have happened. */
+function kept(trick, results) {
+  const mine = scores().filter((s) => s.trick === trick);
+  assert.deepEqual(mine.map((s) => s.result), results);
+  assert.ok(mine.every((s) => s.sitting > 0 && !("truth" in s) && !("looks" in s)));
+}
+
 async function until(what, check, ms = 20000) {
   for (const end = Date.now() + ms; Date.now() < end; await page.waitForTimeout(40)) if (await check()) return;
   throw new Error(`waited too long for ${what}. It says "${await read("#line")}", hint "${await read("#hint")}"`);
@@ -57,7 +65,7 @@ async function press(label, ms = 60000) {
 }
 
 const fullSpeed = () => process.platform === "win32" && execFileSync("python", ["-I", path.join(HERE, "fullspeed.py"), String(host.process().pid)]);
-async function arrive(settings = {}) {
+async function arrive({ keep = true, ...settings } = {}) {
   await page.addInitScript((s) => { window.pretend = s; }, settings);
   await page.addInitScript(() => { // a silent voice that takes as long as a real one, so the tests don't talk out loud
     let line = null, timer = 0;
@@ -72,8 +80,8 @@ async function arrive(settings = {}) {
   await page.addInitScript({ path: path.join(HERE, "pretend-person.js") });
   await page.goto(`http://localhost:${PORT}`);
   await page.waitForSelector("#keepRow:not([hidden])");
-  await page.check("#keep");
-  if (scene === "card") await picture("0-poster");
+  if (keep) await page.check("#keep");
+  if (scene === "card") { await page.waitForTimeout(600); await picture("0-poster"); }
   fullSpeed();
   await page.click("#start");
   await page.waitForTimeout(400);
@@ -111,15 +119,26 @@ const knew = () => until("how it knew", () => page.evaluate(() => document.body.
 /** One card trick, checked against the card the person really had in mind. */
 async function playCard(round, { pretendWrong = false } = {}) {
   const { names, secret } = await pickCard(), first = round === 1 && scene === "card";
+  const [box, curtain] = await page.evaluate(async () => {
+    const b = document.querySelector(".card.up .front").getBoundingClientRect();
+    return [[b.width, b.height], (await import("./magic.js")).busy()];
+  });
+  assert.ok(box[1] > 100 && Math.abs(box[0] / box[1] - 0.72) < 0.02, `the cards should look like cards, not ${box}`);
+  assert.equal(curtain, false, "the curtains should be open");
   if (first) await picture("2-pick");
   await press("I've got one");
   if (first) {
     await page.waitForSelector("#star.on", { timeout: 20000 });
     await page.waitForTimeout(250);
+    assert.equal(await page.evaluate(async () => (await import("./magic.js")).busy()), false, "nothing should be flying about while it reads their eyes");
     await picture("3-star");
     await until("the cards", () => page.evaluate(() => document.querySelectorAll(".card.up").length === 12));
     await page.waitForTimeout(700);
     await picture("4-shuffle");
+  }
+  if (first) {
+    await says(/I have it|hard to read/, 80000);
+    for (const [i, ms] of [600, 700, 700, 600, 500].entries()) { await page.waitForTimeout(ms); await picture(`5-unmask-${i + 1}`); }
   }
   await page.waitForSelector('#choices button:text-is("That\'s my card")', { timeout: 80000 });
   await page.waitForTimeout(400);
@@ -156,6 +175,10 @@ async function playNumber(round, { notQuite = false } = {}) {
     await until("the end of the round", () => page.evaluate(() => document.body.dataset.beat === undefined && !document.querySelector(".card.up")));
     await page.waitForTimeout(900);
     await picture("3-sure");
+  }
+  if (first) {
+    await says(/Your number is/, 100000);
+    for (const [i, ms] of [100, 1900, 1500].entries()) { await page.waitForTimeout(ms); await picture(`4-writing-${i + 1}`); }
   }
   await page.waitForSelector('#choices button:text-is("That\'s my number")', { timeout: 100000 });
   const said = (await read("#line")).replace(/\D/g, ""), game = (Date.now() - from) / 1000;
@@ -222,6 +245,8 @@ const scenes = {
     await press("Play again");
     await playCard(3, { pretendWrong: true });
     const spoken = await page.evaluate(() => window.spoken);
+    kept("watch", ["right"]);
+    kept("card", ["right", "right", "wrong"]);
     assert.ok(spoken.length > 10 && spoken.every(([, voice]) => voice === "Test"), "it should only use voices on this laptop");
   },
   async number() {
@@ -231,6 +256,7 @@ const scenes = {
     await playNumber(1);
     await press("Play again");
     await playNumber(2, { notQuite: true });
+    kept("number", ["right", "right"]);
   },
   async lady() {
     await arrive();
@@ -239,6 +265,7 @@ const scenes = {
     await playLady(1);
     await press("Play again");
     await playLady(2, { early: 4000 });
+    kept("lady", ["right", "wrong"]);
     await press("Another trick");
     await choose(0);
     await pickCard();
@@ -265,7 +292,8 @@ const scenes = {
     await playLady(1);
   },
   async "never-looks"() { // searches the cards but never settles on one
-    await arrive({ looksForCard: false });
+    await page.addInitScript(() => localStorage.setItem("tallies", '{"card":{"right":2,"all":3}}'));
+    await arrive({ looksForCard: false, keep: false });
     await begin();
     await choose(0);
     await pickCard();
@@ -274,6 +302,9 @@ const scenes = {
     await picture("refuses");
     await press("Go again");
     await pickCard();
+    assert.deepEqual(readdirSync(RUNS), ["scores.jsonl"], "without the tick, only the score should be kept");
+    assert.deepEqual(scores().map((s) => `${s.trick} ${s.result}`), ["card earlier", "watch right", "card refused"]);
+    assert.deepEqual([scores()[0].right, scores()[0].all], [2, 3]);
   },
   async "changes-mind"() { // settles on a different card each time, so there is nothing to find
     await arrive({ fickle: true });
@@ -324,6 +355,7 @@ const scenes = {
   async seat() {
     await arrive({ here: false });
     await hint(/can't see your face/);
+    assert.equal(await page.$eval("#hint", (h) => getComputedStyle(h).color), "rgb(33, 26, 20)", "dark words on the bright stage");
     assert.equal(await page.isEnabled("#begin"), false);
     await person({ here: true, shift: [0, 0, 420] });
     await hint(/closer/);

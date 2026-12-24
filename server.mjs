@@ -1,4 +1,4 @@
-// Serves the show on this laptop only, and keeps runs you choose to save. Run: node server.mjs
+// Serves the show on this laptop only, keeps the score, and keeps whole runs if you choose to save them. Run: node server.mjs
 import http from "node:http";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -37,6 +37,22 @@ async function saveRun(req, res, kind) {
   send(res, 201, { saved });
 }
 
+const TRICKS = ["watch", "card", "number", "lady"], RESULTS = ["right", "wrong", "refused", "earlier"];
+const NUMBERS = ["sitting", "sure", "off", "rounds", "hits", "hops", "seconds", "lag", "right", "all"];
+
+/** One line for each game: how it went, but never what the card or number was, and nothing about the eyes. */
+async function keepScore(req, res) {
+  let text = "", sent;
+  for await (const part of req) if ((text += part).length > 2000) return send(res, 413, { error: "That score is too big" });
+  try { sent = JSON.parse(text); } catch { sent = null; }
+  if (!TRICKS.includes(sent?.trick) || !RESULTS.includes(sent.result)) return send(res, 400, { error: "That is not a score" });
+  const score = { at: new Date().toISOString(), trick: sent.trick, result: sent.result };
+  for (const name of NUMBERS) if (Number.isFinite(sent[name])) score[name] = Number(sent[name].toFixed(3));
+  await fs.mkdir(RUNS, { recursive: true });
+  await fs.appendFile(path.join(RUNS, "scores.jsonl"), `${JSON.stringify(score)}\n`);
+  send(res, 201, { kept: true });
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     // Other websites must not be able to talk to this server.
@@ -45,6 +61,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
     if (url.pathname === "/api/ready" && req.method === "GET") return send(res, 200, { ready: true });
     if (url.pathname === "/api/run" && req.method === "POST") return await saveRun(req, res, url.searchParams.get("kind") || "");
+    if (url.pathname === "/api/score" && req.method === "POST") return await keepScore(req, res);
     if (req.method !== "GET") return send(res, 405, { error: "Not allowed" });
 
     const name = url.pathname === "/" ? "index.html" : url.pathname.slice(1), type = TYPES[path.extname(name)];

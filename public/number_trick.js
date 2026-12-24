@@ -1,4 +1,5 @@
 // Trick two: make up a secret number, and it reads it from your eyes.
+import * as magic from "./magic.js";
 import { BEATS, LEAST, MOST, OVER_MS, SKIP_MS, SURE, digitSpots, guess, nextOrder } from "./number.js";
 import { Reader } from "./reader.js";
 import { sound, speak } from "./sound.js";
@@ -82,30 +83,37 @@ export async function numberTrick() {
     say(rounds.length ? "I don't think you looked at your digits. Look right at each one and I'll get it."
       : "I kept losing your eyes. Face the screen, with light on your face, and we'll go again.");
     await ask("Go again");
-    return null;
+    return { trick: "number", refused: true, score: { rounds: rounds.length } };
   }
 
-  // The reveal, one digit at a time.
-  mood("quiet", "reveal");
-  sound.drum(2.2);
-  await say(best.sure >= SURE ? "I have it." : "You're hard to read, but I think I have it.", 1500);
-  cards = makeCards(best.digits.map((d) => DIGITS[d]));
-  cards.forEach((c, i) => put(c, [0.5 + 0.17 * (i - 1.5), show.aspect * 0.42], { size: 1.35 }));
-  sound.deal();
-  await pause(800);
+  // The reveal. The lights go down, and a storm of dust writes the number, one digit at a time.
+  mood("quiet", "dark", "reveal");
+  cards.forEach((c) => c.remove());
+  const written = best.digits.map((d) => Object.assign(document.createElement("b"), { textContent: d }));
+  $("digits").replaceChildren(...written);
+  magic.around(innerWidth / 2, 0.42 * innerHeight);
+  magic.gale(7600);
+  sound.drum(2.6);
+  await say(best.sure >= SURE ? "I have it." : "You're hard to read, but I think I have it.", 1900);
   await say("Your number is", 900);
   for (const [i, d] of best.digits.entries()) {
-    cards[i].classList.add("up");
+    const { at, tall, font } = magic.inkOf(written[i]);
+    magic.form(String(d), at, tall, { font, share: 1 / (4 - i) });
+    await pause(420);
+    written[i].className = "on";
     sound.lock();
     speak(NAMES[d]);
-    await pause(i < 3 ? 950 : 600);
+    await pause(i < 3 ? 780 : 600);
   }
   sound.reveal();
   $("line").textContent = `Your number is ${best.digits.join(" ")}.`;
   await pause(500);
-  mood("reveal");
+  mood("dark", "reveal");
   let truth = best.digits;
-  if ((await ask("That's my number", "Not quite")) === 1) {
+  const said = await ask("That's my number", "Not quite");
+  $("digits").replaceChildren();
+  if (said === 1) {
+    magic.still();
     mood("choosing");
     cards = makeCards(DIGITS);
     layOut(cards, places);
@@ -125,6 +133,7 @@ export async function numberTrick() {
     verdict: right ? "Got all four digits" : hits ? `Got ${hits} of your 4 digits` : "You beat me",
     why: "The line is where I think you looked. The bars are how sure I was of each digit.",
     note: `It took ${rounds.length} rounds. The digits change places each time, so one bad reading can't fool me.`,
+    score: { sure: best.sure, hits, rounds: rounds.length },
     names: DIGITS.map((d) => d.short), faces: DIGITS, truth,
     takes: rounds.map((r, n) => ({
       title: `Round ${n + 1} of ${rounds.length}`, from: r.beats[0], to: r.beats[4], looks: r.looks,

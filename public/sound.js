@@ -72,6 +72,8 @@ export const sound = {
   },
   vanish: () => tone(740, { to: 1480, lasts: 0.18, loud: 0.3 }),
   chosen: () => { tone(523, { lasts: 0.3, loud: 0.2, shape: "triangle" }); tone(784, { after: 0.09, lasts: 0.7, loud: 0.2, shape: "triangle" }); },
+  curtain: () => { hiss(420, { lasts: 0.9, loud: 1.1, narrow: 0.7 }); hiss(1300, { after: 0.12, lasts: 0.7, loud: 0.25, narrow: 0.6 }); },
+  dust: (i) => { hiss(2300 + 160 * i, { lasts: 0.22, loud: 0.75, narrow: 1.4 }); tone(330 * 1.06 ** i, { lasts: 0.16, loud: 0.12, shape: "triangle" }); },
   no: () => tone(196, { to: 104, lasts: 0.6, loud: 0.6, shape: "triangle" }),
 };
 

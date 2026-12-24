@@ -1,4 +1,4 @@
-// Checks that it works out the card a pretend person has in mind. Run: node --test
+// Checks that it works out the card a pretend person has in mind. Run: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LOOK_MS, nextLayout, pickDeck } from "../public/cards.js";

@@ -1,4 +1,4 @@
-// Checks that the Queen gets away from a pretend person's eyes. Run: node --test
+// Checks that the Queen gets away from a pretend person's eyes. Run: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Lady } from "../public/lady.js";

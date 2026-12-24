@@ -1,6 +1,7 @@
 // Trick three: find the Queen. She moves whenever your eyes come near, so only the other people in the room can see her.
 import { shuffled } from "./cards.js";
 import { Lady } from "./lady.js";
+import * as magic from "./magic.js";
 import { spots } from "./path.js";
 import { sound } from "./sound.js";
 import { between, clickCard, deal, gather, hush, makeCards, mood, onLook, paint, pause, put, say, show, steady, unlessStopped } from "./stage.js";
@@ -20,12 +21,14 @@ export async function ladyTrick() {
   sound.deal();
   await pause(600);
   portrait.classList.add("up");
+  magic.burst(portrait, { n: 260, tints: magic.ROSE, hearts: true, power: 760 });
   sound.turn();
   await say("This is the Queen of Hearts.", 1800);
   await say("She will be on the table, face up. Find her, then press Space.", 3000);
   hush();
   gather([portrait]);
   await pause(500);
+  magic.still();
 
   // faces[i] is the card lying at place i. Cards never move here. They only change faces.
   // She starts in a corner, because everyone starts by looking at the middle.
@@ -59,18 +62,21 @@ export async function ladyTrick() {
   cards.forEach((c, i) => put(c, [places[i][0] * 0.8 + 0.1, places[i][1] * 0.82 - show.aspect * 0.005], { size: 0.84, up: false }));
   say(found ? "Where is she? Click her card." : "Time's up. Where is she? Click a card.");
   const picked = await clickCard(cards), caught = picked === lady.at;
-  mood("quiet", "reveal");
+  mood("quiet", "dark", "reveal");
   cards[picked].classList.add("up");
   sound.turn();
   await pause(700);
+  const petals = () => magic.burst(cards[lady.at], { n: 620, tints: magic.ROSE, hearts: true, power: 900 });
   if (caught) {
     cards[picked].classList.add("lady");
+    petals();
     sound.reveal();
     await say("You caught her. You're quicker than I am.", 2200);
   } else {
     sound.no();
     await say(`No, that's the ${faces[picked].name}.`, 1700);
     cards[lady.at].classList.add("up", "lady");
+    petals();
     sound.reveal();
     await say("She's here. She was on the table the whole time.", 2600);
   }
@@ -83,6 +89,7 @@ export async function ladyTrick() {
     verdict: caught ? "You caught her" : `She moved ${hops.length} times`,
     why: "The line is where I think you looked. The gold card is the Queen.",
     note: `In ${seconds} seconds, she left ${hops.length} times because your eyes were getting close.`,
+    score: { hops: hops.length, seconds },
     names: [], faces: start, kind: "small",
     takes: [{
       title: "Watch her run", from, to, looks,
