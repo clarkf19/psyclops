@@ -53,9 +53,15 @@ async function sit() {
   mood();
   scene("seat");
   sweep(1);
+  const progress = setInterval(() => {
+    if ($("camera").videoWidth) $("hint").textContent = eyes.loaded < 1 ? `Downloading the eye tracker: ${Math.floor(100 * eyes.loaded)}%` : "Waking up the eye tracker";
+  }, 250);
   try {
     await eyes.start($("camera"));
+    clearInterval(progress);
+    $("hint").textContent = "Looking for you";
   } catch (err) {
+    clearInterval(progress);
     $("hint").textContent = err.name === "NotAllowedError" ? "It needs your camera. Allow it in the address bar, then reload the page."
       : err.name === "NotFoundError" ? "It couldn't find a camera." : `Something went wrong: ${err.message}`;
     return new Promise(() => {});
@@ -286,6 +292,7 @@ addEventListener("keydown", (e) => {
   if (e.key === "m" || e.key === "M") $("sound").click();
 });
 showSound();
+eyes.load(); // while they read the front page
 party.poster();
 addEventListener("resize", () => document.body.dataset.scene === "poster" && party.poster());
 // Only the copy running on your own laptop can save anything. The public page has nowhere to send it.

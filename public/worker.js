@@ -1,4 +1,5 @@
 // Watches the eyes, away from the main page so the show stays smooth.
+import "./hermit.js"; // keep this first
 import { FaceLandmarker, FilesetResolver } from "./lib/vision_bundle.mjs";
 import { learn, look } from "./gaze.js";
 
@@ -15,10 +16,27 @@ const pen = canvas.getContext("2d", { willReadFrequently: true });
 
 let model = null, clock = 0, corners = null, usuallyOpen = 0;
 
+// The two big files and their sizes. Fetched here first to show how far along they are. The tracker then finds them in the browser's cache.
+const BIG = [["./lib/wasm/vision_wasm_module_internal.wasm", 13793942], ["./lib/face_landmarker.task", 3758596]];
+async function fetchBig() {
+  const done = BIG.map(() => 0);
+  return Promise.all(BIG.map(async ([name, size], i) => {
+    const res = await fetch(new URL(name, import.meta.url)), parts = [];
+    if (!res.ok) throw new Error("The eye tracker could not be downloaded. Reload the page to try again.");
+    for (let got = 0, reader = res.body.getReader(); ;) {
+      const { done: over, value } = await reader.read();
+      if (over) return new Uint8Array(await new Blob(parts).arrayBuffer());
+      parts.push(value);
+      done[i] = Math.min(1, (got += value.length) / size);
+      postMessage({ type: "loading", part: (done[0] + done[1]) / 2 });
+    }
+  }));
+}
+
 const ready = (async () => {
-  const files = await FilesetResolver.forVisionTasks(new URL("./lib/wasm", import.meta.url).href, true);
+  const [, face] = await fetchBig(), files = await FilesetResolver.forVisionTasks(new URL("./lib/wasm", import.meta.url).href, true);
   return FaceLandmarker.createFromOptions(files, {
-    baseOptions: { modelAssetPath: new URL("./lib/face_landmarker.task", import.meta.url).href, delegate: "CPU" },
+    baseOptions: { modelAssetBuffer: face, delegate: "CPU" },
     runningMode: "VIDEO", numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
   });
 })();

@@ -60,7 +60,8 @@ Each game has its own file, from `card_trick.js` to `stare_trick.js`. They share
 
 ## Privacy
 
-The video never leaves the page. The public site saves nothing: your best scores stay in your own browser.
+The video never leaves the page. The face tracker would normally send usage statistics to Google, so `public/hermit.js`
+stops it from reaching any other website. The public site saves nothing: your best scores stay in your own browser.
 
 When you run it yourself, every game adds one line to `runs/scores.jsonl`: the time, the game, whether it was right,
 how sure it was, and the points or how long it took. It never holds your card, your number or anything about your eyes. A "right" for

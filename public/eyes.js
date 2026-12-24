@@ -3,22 +3,32 @@
 export class Eyes {
   onlook = () => {};
   onfail = () => {};
+  loaded = 0; // how much of the eye tracker has been downloaded, from 0 to 1
+
+  /** Starts downloading the eye tracker, which takes a while on a slow connection. */
+  load() {
+    this.worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+    this.ready = new Promise((resolve, reject) => {
+      this.worker.onerror = (e) => reject(new Error(e.message || "The eye tracker could not load."));
+      this.worker.onmessage = ({ data }) => {
+        if (data.type === "loading") this.loaded = data.part;
+        else if (data.type === "ready") resolve();
+        else reject(new Error(data.error));
+      };
+    });
+    this.ready.catch(() => {}); // reported once the camera is running
+  }
 
   async start(video) {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use a camera here.");
-    this.worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" }); // loads while the camera asks for permission
-    const loaded = new Promise((resolve, reject) => {
-      this.worker.onerror = (e) => reject(new Error(e.message || "The eye tracker could not load."));
-      this.worker.onmessage = ({ data }) => (data.type === "ready" ? resolve() : reject(new Error(data.error)));
-    });
-    loaded.catch(() => {}); // reported below, once the camera is running
+    if (!this.worker) this.load();
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: "user" },
     });
     stream.getVideoTracks()[0].addEventListener("ended", () => this.onfail("The camera stopped."));
     video.srcObject = stream;
     await video.play();
-    await loaded;
+    await this.ready;
     this.worker.onerror = (e) => this.onfail(e.message || "The eye tracker stopped.");
     this.worker.onmessage = ({ data }) => this.hear(data);
     this.watch(video);
