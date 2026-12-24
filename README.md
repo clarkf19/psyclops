@@ -83,7 +83,7 @@ cards it still suspects, by minimising how much they would overlap in the gaze m
 bound):
 
 ```math
-\min_{\text{layout}} \; \sum_{i<j} \sqrt{b_i\, b_j}\; \exp\!\left(-\tfrac{1}{8}\, d_{ij}^2\right)
+\min_{\text{layout}} \sum_{i \lt j} \sqrt{b_i b_j} \; \exp \left( -\frac{d_{ij}^2}{8} \right)
 ```
 
 $b_i$ is how much it believes in card $i$, and $d_{ij}$ is how far apart two cards would lie, measured in gaze errors.
