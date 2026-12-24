@@ -25,7 +25,7 @@
   // ---------- Where it wants to look, in page pixels ----------
 
   let targets = () => [];
-  addEventListener("load", async () => { const { show } = await import("/stage.js"); targets = () => show.targets(); });
+  addEventListener("load", async () => { const { show } = await import(new URL("stage.js", document.baseURI).href); targets = () => show.targets(); });
   const trail = [];
   let search = null, tried = [], hop = { until: 0, at: null }, slip = [0, 0];
 

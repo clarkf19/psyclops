@@ -2,6 +2,10 @@
 
 Six games you play with nothing but your eyes and an ordinary webcam.
 
+**[Play it here](https://clarkf19.github.io/eyes-only/)**, on a laptop with a webcam. Nothing to install, and the video never leaves your browser.
+
+![The six games, each with its own monster](docs/menu.png)
+
 Three read your mind:
 
 - **Your Card.** Pick one of twelve cards in your head and tell nobody. The cards shuffle a few times, then a monster eats
@@ -21,7 +25,7 @@ a game by looking at it. Each mind-reading game ends with a replay of what your 
 
 It cannot read thoughts. It works out what you keep looking at, and it says so when it can't tell.
 
-## Run it
+## Run it yourself
 
 You need [Node](https://nodejs.org) 22 or newer, Chrome and a webcam.
 
@@ -56,7 +60,9 @@ Each game has its own file, from `card_trick.js` to `stare_trick.js`. They share
 
 ## Privacy
 
-The video never leaves the page. Every game adds one line to `runs/scores.jsonl`: the time, the game, whether it was right,
+The video never leaves the page. The public site saves nothing: your best scores stay in your own browser.
+
+When you run it yourself, every game adds one line to `runs/scores.jsonl`: the time, the game, whether it was right,
 how sure it was, and the points or how long it took. It never holds your card, your number or anything about your eyes. A "right" for
 Find the Queen means she got away. "refused" means it admitted it couldn't tell, and "earlier" is a total from before
 scores were kept.

@@ -288,7 +288,8 @@ addEventListener("keydown", (e) => {
 showSound();
 party.poster();
 addEventListener("resize", () => document.body.dataset.scene === "poster" && party.poster());
-fetch("api/ready").then((r) => r.ok && r.json()).then((r) => { show.canSave = Boolean(r?.ready); $("keepRow").hidden = !show.canSave; return show.canSave && keepEarlier(); }, () => {});
+// Only the copy running on your own laptop can save anything. The public page has nowhere to send it.
+if (["localhost", "127.0.0.1"].includes(location.hostname)) fetch("api/ready").then((r) => r.ok && r.json()).then((r) => { show.canSave = Boolean(r?.ready); $("keepRow").hidden = !show.canSave; return show.canSave && keepEarlier(); }, () => {});
 
 $("start").onclick = async () => {
   wake();
