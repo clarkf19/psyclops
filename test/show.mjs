@@ -1,7 +1,7 @@
 // Plays the whole show in a real browser, with a made-up person in front of the camera.
 // Needs Chrome and Playwright. If Playwright lives in another folder, put the path to its index.mjs in PLAYWRIGHT.
 //   node test/show.mjs            every scene, three at a time
-//   node test/show.mjs play       one scene
+//   node test/show.mjs card       one scene
 // Pictures of the screen go to test/out.
 import { execFileSync, spawn } from "node:child_process";
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, "out");
-const SCENES = ["play", "moved", "small", "never-looks", "changes-mind", "looks-away", "seat", "blocked"];
+const SCENES = ["card", "number", "lady", "moved", "small", "never-looks", "changes-mind", "looks-away", "seat", "blocked"];
 const scene = process.argv[2];
 
 if (!scene) {
@@ -59,11 +59,21 @@ async function press(label, ms = 60000) {
 const fullSpeed = () => process.platform === "win32" && execFileSync("python", ["-I", path.join(HERE, "fullspeed.py"), String(host.process().pid)]);
 async function arrive(settings = {}) {
   await page.addInitScript((s) => { window.pretend = s; }, settings);
+  await page.addInitScript(() => { // a silent voice that takes as long as a real one, so the tests don't talk out loud
+    let line = null, timer = 0;
+    window.spoken = [];
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    const over = () => { clearTimeout(timer); const l = line; line = null; l?.onend?.(); };
+    Object.defineProperty(window, "speechSynthesis", { value: {
+      getVoices: () => [{ name: "Far away", lang: "en-GB", localService: false }, { name: "Test", lang: "en-US", localService: true }],
+      cancel: over, speak(l) { line = l; window.spoken.push([l.text, l.voice.name]); timer = setTimeout(over, 300 + 62 * l.text.length); },
+    } });
+  });
   await page.addInitScript({ path: path.join(HERE, "pretend-person.js") });
   await page.goto(`http://localhost:${PORT}`);
   await page.waitForSelector("#keepRow:not([hidden])");
   await page.check("#keep");
-  if (scene === "play") await picture("0-poster");
+  if (scene === "card") await picture("0-poster");
   fullSpeed();
   await page.click("#start");
   await page.waitForTimeout(400);
@@ -72,6 +82,17 @@ async function arrive(settings = {}) {
 async function begin() {
   await until("the seat check", () => page.isEnabled("#begin"));
   await page.click("#begin");
+}
+/** Chooses a trick with nothing but the eyes. */
+async function choose(trick, name) {
+  await person({ wants: trick });
+  await until("the menu", () => page.evaluate(() => document.body.dataset.scene === "menu"), 90000);
+  await until("the jewels", () => page.evaluate(() => document.body.classList.contains("lit")));
+  const from = Date.now();
+  if (name) { await page.waitForTimeout(900); await picture(name); }
+  await until("the trick to be chosen", () => page.evaluate(() => document.querySelector(".offer.taken") !== null), 15000);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll(".offer")].findIndex((o) => o.classList.contains("taken"))), trick);
+  report.push(`   chose trick ${trick + 1} by eye in ${((Date.now() - from) / 1000).toFixed(1)} s`);
 }
 async function pickCard() {
   await page.waitForSelector('#choices button:text-is("I\'ve got one")', { timeout: 60000 });
@@ -85,9 +106,11 @@ function tellLesson() {
   report.push(`   lesson: off by ${(34.5 * l.error).toFixed(1)} cm, eyes trail by ${l.lag} ms, ${(looks.length / 25.4).toFixed(0)} looks a second${l.ok ? "" : `, refused: ${l.reason}`}`);
 }
 
-/** One game, checked against the card the person really had in mind. */
-async function play(round, { pretendWrong = false } = {}) {
-  const { names, secret } = await pickCard(), first = round === 1;
+const knew = () => until("how it knew", () => page.evaluate(() => document.body.dataset.scene === "secret"));
+
+/** One card trick, checked against the card the person really had in mind. */
+async function playCard(round, { pretendWrong = false } = {}) {
+  const { names, secret } = await pickCard(), first = round === 1 && scene === "card";
   if (first) await picture("2-pick");
   await press("I've got one");
   if (first) {
@@ -109,48 +132,142 @@ async function play(round, { pretendWrong = false } = {}) {
     await picture("7-which");
     await page.click(`.card[data-name="${names.find((n) => n !== secret)}"]`);
   } else await press("That's my card");
-  await until("how it knew", () => page.evaluate(() => document.body.dataset.scene === "secret"));
-  await page.waitForTimeout(500);
-  await picture(pretendWrong ? "8-wrong" : "6-secret");
+  await knew();
+  await page.waitForTimeout(first ? 3600 : 1200);
+  await picture(pretendWrong ? "8-wrong" : `6-knew-${round}`);
   assert.match(await read("#verdict"), pretendWrong ? /got that one wrong/ : /^Got it in \d shuffles$/);
-  const game = latest("game");
-  report.push(`   game ${round}: right, the ${secret}, after ${game.rounds.length} shuffles${pretendWrong ? ". Then it was told that was wrong" : `, eyes off by ${game.off.toFixed(1)} cm`}`);
+  const game = latest("card");
+  report.push(`   card ${round}: right, the ${secret}, after ${game.rounds.length} shuffles${pretendWrong ? ". Then it was told that was wrong" : `, eyes off by ${game.off.toFixed(1)} cm`}`);
+}
+
+/** One number trick, checked against the number the person really made up. */
+async function playNumber(round, { notQuite = false } = {}) {
+  const number = Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)).join(""), first = round === 1;
+  await says(/Make up a secret number/, 60000);
+  await person({ number });
+  assert.equal(await page.$eval("#menu", (m) => getComputedStyle(m).opacity), "0", "the menu should be gone before the words come up");
+  if (first) await picture("1-make-up");
+  await press("I've got one");
+  const from = Date.now();
+  if (first) {
+    await until("the second lamp", () => page.evaluate(() => document.body.dataset.beat === "1"), 30000);
+    await page.waitForTimeout(500);
+    await picture("2-lamps");
+    await until("the end of the round", () => page.evaluate(() => document.body.dataset.beat === undefined && !document.querySelector(".card.up")));
+    await page.waitForTimeout(900);
+    await picture("3-sure");
+  }
+  await page.waitForSelector('#choices button:text-is("That\'s my number")', { timeout: 100000 });
+  const said = (await read("#line")).replace(/\D/g, ""), game = (Date.now() - from) / 1000;
+  await page.waitForTimeout(400);
+  if (first) await picture("4-reveal");
+  if (notQuite) {
+    await press("Not quite");
+    for (const [i, d] of [...number].entries()) { await says([/first/, /second/, /third/, /fourth/][i]); await page.waitForTimeout(500); if (!i) await picture("6-show-me"); await page.click(`.card[data-name="${d}"]`); }
+  } else await press("That's my number");
+  await knew();
+  await page.waitForTimeout(3400);
+  await picture(`5-knew-${round}`);
+  const run = latest("number");
+  report.push(`   number ${round}: it was ${number}, it said ${said}, ${run.rounds.length} rounds, ${game.toFixed(0)} s, ${(100 * run.sure).toFixed(0)}% sure${notQuite ? ". Then it was told the real one" : ""}`);
+  assert.equal(said, number);
+  assert.equal(run.truth.join(""), number);
+}
+
+/** One hunt for the Queen. early: says "there she is" after this many ms instead of waiting for the end. */
+async function playLady(round, { early = 0 } = {}) {
+  await person({ glimpses: [] });
+  await says(/This is the Queen/, 60000);
+  if (round === 1) { await page.waitForTimeout(900); await picture("1-queen"); }
+  await until("the hunt", () => page.evaluate(() => document.body.classList.contains("hunting") && document.querySelectorAll(".card.up").length === 12), 30000);
+  if (round === 1) {
+    await page.waitForTimeout(2500);
+    await picture("2-hunt");
+    for (const now of ["Sound is off", "Sound is on"]) { await page.keyboard.press("m"); assert.equal(await read("#sound"), now); }
+    await page.waitForTimeout(300);
+    assert.ok(await page.evaluate(() => document.body.classList.contains("hunting")), "turning the sound off should not end the hunt");
+  }
+  if (early) { await page.waitForTimeout(early); await page.keyboard.press("Space"); }
+  await says(/Where is she/, 40000);
+  await page.waitForTimeout(700);
+  if (round === 1) await picture("3-where");
+  const queen = await page.evaluate(() => [...document.querySelectorAll(".card")].findIndex((c) => c.dataset.name === "Queen of Hearts")), pick = early ? queen : (queen + 5) % 12;
+  await page.click(`.card >> nth=${pick}`);
+  await says(early ? /You caught her/ : /She's here/, 10000);
+  await page.waitForTimeout(700);
+  await picture(`4-found-${round}`);
+  await knew();
+  await page.waitForTimeout(4200);
+  await picture(`5-knew-${round}`);
+  const run = latest("lady"), glimpses = await page.evaluate(() => window.pretend.glimpses);
+  report.push(`   lady ${round}: she moved ${run.hops.length} times in ${((run.to - run.from) / 1000).toFixed(0)} s. They looked right at her ${glimpses.length} times, at most for ${Math.max(0, ...glimpses)} ms`);
+  assert.equal(await read("#verdict"), early ? "You caught her" : `She moved ${run.hops.length} times`);
+  if (!early) assert.ok(run.hops.length >= 8 && Math.max(0, ...glimpses) < 330, "she should get away");
 }
 
 // ---------- The scenes ----------
 
 const scenes = {
-  async play() {
+  async card() {
     await arrive();
     await begin();
     await mood("swinging quiet");
     await page.waitForTimeout(6000);
     await picture("1-watch");
-    await play(1);
+    await choose(0, "1-menu");
+    await playCard(1);
     tellLesson();
     await press("Play again");
-    await play(2);
+    await playCard(2);
     await press("Play again");
-    await play(3, { pretendWrong: true });
+    await playCard(3, { pretendWrong: true });
+    const spoken = await page.evaluate(() => window.spoken);
+    assert.ok(spoken.length > 10 && spoken.every(([, voice]) => voice === "Test"), "it should only use voices on this laptop");
+  },
+  async number() {
+    await arrive();
+    await begin();
+    await choose(1);
+    await playNumber(1);
+    await press("Play again");
+    await playNumber(2, { notQuite: true });
+  },
+  async lady() {
+    await arrive();
+    await begin();
+    await choose(2);
+    await playLady(1);
+    await press("Play again");
+    await playLady(2, { early: 4000 });
+    await press("Another trick");
+    await choose(0);
+    await pickCard();
   },
   async moved() { // shifts in the chair after the watch
     await arrive();
     await begin();
-    await page.waitForSelector("#choices button", { timeout: 60000 });
+    await until("the menu", () => page.evaluate(() => document.body.dataset.scene === "menu"), 90000);
     await person({ shift: [18, 12, 25] });
-    await play(1);
-    await press("Play again");
-    await play(2);
+    await choose(0);
+    await playCard(1);
+    await press("Another trick");
+    await choose(1);
+    await playNumber(2);
   },
   async small() { // a smaller, wider screen
     await arrive();
     await begin();
-    await play(1);
+    await choose(1, "1-menu");
+    await playNumber(1);
     tellLesson();
+    await press("Another trick");
+    await choose(2);
+    await playLady(1);
   },
   async "never-looks"() { // searches the cards but never settles on one
     await arrive({ looksForCard: false });
     await begin();
+    await choose(0);
     await pickCard();
     await press("I've got one");
     await says(/don't think you looked at your card/, 80000);
@@ -161,6 +278,7 @@ const scenes = {
   async "changes-mind"() { // settles on a different card each time, so there is nothing to find
     await arrive({ fickle: true });
     await begin();
+    await choose(0);
     await pickCard();
     await press("I've got one");
     await says(/You beat me|don't think you looked at your card|^Your card is/, 90000);
@@ -170,7 +288,7 @@ const scenes = {
     if (/You beat me/.test(end)) {
       await page.waitForTimeout(600);
       await page.click(".card");
-      await until("how it knew", () => page.evaluate(() => document.body.dataset.scene === "secret"));
+      await knew();
       assert.equal(await read("#verdict"), "You beat me");
     }
     await picture("end");
@@ -183,6 +301,7 @@ const scenes = {
     await picture("refuses");
     await person({ follows: true });
     await press("Try again");
+    await choose(0);
     const { secret } = await pickCard();
     tellLesson();
     await until("them to find their card", () => page.evaluate(() => window.pretend.settled));

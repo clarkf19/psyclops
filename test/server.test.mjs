@@ -45,17 +45,17 @@ test("it serves the show", async () => {
 
 test("other websites and other files are refused", async () => {
   assert.equal((await ask("/", { headers: { host: "evil.example" } })).status, 403);
-  assert.equal((await ask("/api/run?kind=game", { method: "POST", headers: { origin: "https://evil.example" }, body: "{}" })).status, 403);
+  assert.equal((await ask("/api/run?kind=card", { method: "POST", headers: { origin: "https://evil.example" }, body: "{}" })).status, 403);
   for (const file of ["/../server.mjs", "/..%2Fserver.mjs", "/lib/../../server.mjs", "/lib/..%2f..%2fpackage.json", "/.gitignore", "/runs", "/nothing.js"]) assert.equal((await ask(file)).status, 404, file);
   assert.equal((await ask("/", { method: "DELETE" })).status, 405);
 });
 
 test("it saves a run, and refuses damaged ones", async () => {
   const post = (kind, body) => ask(`/api/run?kind=${kind}`, { method: "POST", headers: { origin: `http://${HOST}` }, body });
-  assert.equal((await post("..%2Fgame", "{}")).status, 400);
-  assert.equal((await post("game", "not a run")).status, 400);
+  assert.equal((await post("..%2Fcard", "{}")).status, 400);
+  assert.equal((await post("card", "not a run")).status, 400);
   await assert.rejects(fs.readdir(runs)); // nothing has been written yet
-  const { saved } = JSON.parse((await post("game", '{"right":true}')).text);
-  assert.match(saved, /-game\.json$/);
+  const { saved } = JSON.parse((await post("card", '{"right":true}')).text);
+  assert.match(saved, /-card\.json$/);
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(runs, saved), "utf8")), { right: true });
 });

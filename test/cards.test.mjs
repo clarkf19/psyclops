@@ -1,7 +1,8 @@
 // Checks that it works out the card a pretend person has in mind. Run: node --test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LOOK_MS, MOMENT_MS, Reader, nextLayout, pickDeck } from "../public/cards.js";
+import { LOOK_MS, nextLayout, pickDeck } from "../public/cards.js";
+import { MOMENT_MS, Reader, expectedSpread } from "../public/reader.js";
 import { spots } from "../public/path.js";
 import { random } from "./random.mjs";
 
@@ -18,12 +19,13 @@ test("the deck has twelve cards that cannot be mixed up", () => {
 
 /**
  * One pretend game. The eyes search, land on the card after about 1.7 s, and sometimes glance off.
+ * It expects the usual spread, whatever the real one is.
  * miss: how far off the eye reading is on average. moved: how far it has slid since the watch.
  * squash: up-down movement read as smaller than it was. lost: share of shuffles where they never find the card.
  * wrong: share of shuffles where they settle on some other card.
  */
 function game(r, { miss = 3, moved = 0, squash = 0, lost = 0.05, wrong = 0, smart = true, most = 8 }) {
-  const at = spots(ASPECT), s = miss / SCREEN_CM / 1.2533, spread = [1.15 * s, 1.15 * s], card = Math.floor(r() * 12);
+  const at = spots(ASPECT), s = miss / SCREEN_CM / 1.2533, spread = expectedSpread([0.025, 0.025]), card = Math.floor(r() * 12);
   const angle = r() * 6.28, slid = [Math.cos(angle), Math.sin(angle)].map((v) => (v * moved) / SCREEN_CM);
   const read = (p, bad) => [p[0] + slid[0] + bad[0] + 0.5 * s * r.bell(), ASPECT / 2 + (p[1] - ASPECT / 2) * (1 - squash) + slid[1] + bad[1] + 0.5 * s * r.bell()];
   const badness = () => [0.85 * s * r.bell(), 0.85 * s * r.bell()];
@@ -32,7 +34,7 @@ function game(r, { miss = 3, moved = 0, squash = 0, lost = 0.05, wrong = 0, smar
   while (round < most) {
     const middle = badness();
     reader.sawThemLookAt([0.5, ASPECT / 2], [0, 1, 2].map(() => read([0.5, ASPECT / 2], middle)));
-    layout = nextLayout(reader.belief, layout, at, spread, r, smart ? 400 : 1);
+    layout = nextLayout(reader.belief(), layout, at, spread, r, smart ? 400 : 1);
     const bad = at.map(badness), theirs = r() < wrong ? Math.floor(r() * 12) : card, findAt = r() < lost ? 99 : 2 + Math.floor(-Math.log(1 - r()) * 7), looks = [];
     for (let k = 0, where = Math.floor(r() * 12); k < MOMENTS; k++) {
       if (k >= findAt) where = r() < 0.06 ? Math.floor(r() * 12) : layout[theirs];
@@ -41,10 +43,10 @@ function game(r, { miss = 3, moved = 0, squash = 0, lost = 0.05, wrong = 0, smar
     }
     reader.sawThemSearch(layout, looks);
     round++;
-    top = Math.max(...reader.belief.slice(0, 12));
-    if (round >= 3 && (top >= 0.97 || reader.belief[12] > 0.9)) break;
+    top = Math.max(...reader.belief().slice(0, 12));
+    if (round >= 3 && (top >= 0.97 || reader.belief()[12] > 0.9)) break;
   }
-  return { right: reader.belief.indexOf(top) === card, rounds: round, sure: top, cheat: reader.belief[12] };
+  return { right: reader.belief().indexOf(top) === card, rounds: round, sure: top, cheat: reader.belief()[12] };
 }
 
 function many(n, seed, how) {
@@ -89,7 +91,7 @@ test("it notices when someone is not looking for a card", () => {
 });
 
 test("it does not name a card when someone settles on a different one each time", () => {
-  const g = many(200, 11, { miss: 3, wrong: 1 });
+  const g = many(400, 11, { miss: 3, wrong: 1 });
   console.log(`    says "no card" with ${pc(g.cheat)} belief, wrongly sure ${pc(g.claims)} of the time`);
   assert.ok(g.claims < 0.15); // by luck, some of them do look at one card several times
 });

@@ -7,6 +7,7 @@
   --red: #b8321f;
   --teal: #1c5650;
   --gold: #a87524;
+  --bronze: #865a17;
   --card: #fffdf6;
   --card-h: 25vh;
   --card-w: calc(var(--card-h) * 0.72);
@@ -27,7 +28,8 @@ body {
 }
 
 main, section { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition: opacity 0.35s, visibility 0s 0.35s; }
-[data-scene="poster"] #poster, [data-scene="seat"] #seat, [data-scene="show"] #table, [data-scene="show"] #says, [data-scene="secret"] #secret, [data-scene="secret"] #says {
+[data-scene="poster"] #poster, [data-scene="seat"] #seat, [data-scene="menu"] #menu, [data-scene="secret"] #secret,
+:is([data-scene="show"], [data-scene="secret"]) #table, :is([data-scene="menu"], [data-scene="show"], [data-scene="secret"]) #says {
   visibility: visible; opacity: 1; transition: opacity 0.35s;
 }
 
@@ -47,6 +49,7 @@ main, section { position: absolute; inset: 0; visibility: hidden; opacity: 0; tr
 
 h1 { margin: 3vh 0 0; font: 700 clamp(44px, 11vh, 118px)/1 var(--serif); letter-spacing: -0.015em; color: var(--red); }
 h2 { margin: 0; font: 700 clamp(30px, 5.4vh, 56px)/1.1 var(--serif); }
+h3 { margin: 0; font: 700 22px/1.2 var(--serif); }
 .lead { margin: 1.6vh 0 0; font-size: clamp(19px, 2.7vh, 28px); line-height: 1.35; }
 .small { margin: 1.8vh 0 0; font-size: 16px; color: var(--soft); max-width: 72ch; }
 .lead, .small { text-wrap: balance; }
@@ -59,6 +62,9 @@ button {
 }
 button.main { background: var(--red); border-color: var(--red); color: #fffaf0; }
 #poster button, #seat button { margin-top: 3.4vh; min-width: 190px; min-height: 56px; font-size: 23px; }
+button.plain { min-height: 40px; padding: 6px 14px; border-color: transparent; background: none; font: 16px/1.2 "Sitka Text", Georgia, serif; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
+#sound { position: absolute; z-index: 3; top: 10px; right: 12px; }
+.quiet #sound { visibility: hidden; }
 button:hover:not(:disabled) { filter: brightness(1.08); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { background: transparent; border-color: #a3937c; color: #75654f; cursor: default; }
@@ -66,6 +72,37 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 
 #ball { width: min(44vh, 80vw); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 7px solid var(--ink); background: var(--soft); }
 #camera { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+/* Choosing a trick. The jewels hang above the bills, well away from anything there is to read. */
+#offers { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 3vw; }
+.offer { position: relative; }
+.gem { position: absolute; left: 50%; top: 14vh; width: 13vh; height: 13vh; translate: -50% -50%; --look: 0; opacity: 0.4; transition: opacity 0.3s; }
+.gem::before { content: ""; position: absolute; left: 50%; bottom: 88%; height: 30vh; width: 8px; translate: -50% 0; background: radial-gradient(circle, var(--gold) 3px, transparent 3.6px) 0 100% / 8px 8px; }
+.gem svg { position: relative; display: block; overflow: visible; scale: calc(0.8 + 0.3 * var(--look)); }
+.gem .rim { fill: var(--paper); stroke: var(--gold); stroke-width: 5; }
+.gem .full { fill: none; stroke: var(--red); stroke-width: 11; stroke-dasharray: var(--look) 1; rotate: -90deg; }
+.gem .jewel { fill: var(--red); }
+.gem .shine { fill: #ffd9cf; }
+.lit .gem { opacity: 1; }
+.lit .gem .jewel { animation: glint 1.1s ease-in-out infinite alternate; }
+@keyframes glint { to { fill: #dc4a35; } }
+.bill { position: absolute; left: 50%; top: 27vh; width: min(27vw, 50vh); height: 52vh; padding: 3vh 1.4vw 4.6vh; translate: -50% 0; border: 0; border-radius: 4px; color: #fffaf0;
+  display: flex; flex-direction: column; align-items: center; outline: 2px solid #fffaf0aa; outline-offset: -12px; transition: scale 0.4s, opacity 0.4s; }
+.bill.red { background: var(--red); }
+.bill.teal { background: var(--teal); }
+.bill.gold { background: var(--bronze); }
+.bill svg { width: 86%; margin: auto; overflow: visible; }
+.bill h2 { font-size: clamp(24px, 4.5vh, 46px); text-wrap: balance; }
+.bill p { margin: 1.2vh 0 0; font: clamp(16px, 2.2vh, 22px)/1.3 "Sitka Text", Georgia, serif; text-wrap: balance; }
+.bill .face rect { fill: var(--card); }
+.bill .face text { fill: var(--ink); font-family: var(--serif); font-weight: 700; text-anchor: middle; }
+.bill .face .red { fill: var(--red); }
+.bill .face .suit { font-family: "Segoe UI Symbol", "Apple Symbols", serif; }
+.bill .back rect { fill: #0000002e; stroke: var(--card); stroke-width: 2.5; }
+.bill .ghost rect { fill: none; stroke: var(--card); stroke-width: 2; stroke-dasharray: 5 5; }
+.offer.taken .bill { scale: 1.06; }
+#offers:has(.taken) .offer:not(.taken) { opacity: 0.25; transition: opacity 0.4s; }
+#rewatch { position: absolute; left: 12px; top: 10px; }
 
 /* The table */
 .quiet, .quiet * { cursor: none !important; }
@@ -86,6 +123,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .card:active:not(:disabled) { transform: inherit; }
 .card .turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform 0.24s ease-in-out; }
 .card.up .turn { transform: none; }
+.card.lady .front { box-shadow: 0 0 0 7px #e2a52b, 0 4px 22px rgb(168 117 36 / 0.7); }
+/* Small letters, so you can only read a card by looking right at it. */
+.card.small .front { font-size: calc(var(--card-h) * 0.17); }
+.card.small .front span { inset: auto 0 27%; font-size: calc(var(--card-h) * 0.12); }
+.hunting .card .turn { animation: sway 2.3s ease-in-out infinite alternate; }
+.hunting .card:nth-child(3n) .turn { animation-duration: 1.9s; animation-delay: -1.1s; }
+.hunting .card:nth-child(3n + 1) .turn { animation-duration: 2.7s; animation-delay: -0.4s; }
+@keyframes sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
 .card .front, .card .back { position: absolute; inset: 0; border-radius: 9px; backface-visibility: hidden; box-shadow: 0 0 0 1px rgb(33 26 20 / 0.28), 0 3px 9px rgb(33 26 20 / 0.2); }
 /* People look at the letter, so it sits in the exact middle, where the reader expects their eyes. */
 .card .front { display: grid; place-items: center; background: var(--card); color: var(--ink); font: 700 calc(var(--card-h) * 0.42)/1 var(--serif); }
@@ -95,13 +140,24 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .card .back::after { content: ""; position: absolute; inset: 7%; border: 2px solid #f0c9a8; border-radius: 5px;
   background: repeating-linear-gradient(45deg, #f0c9a8 0 1.5px, transparent 1.5px 11px), repeating-linear-gradient(-45deg, #f0c9a8 0 1.5px, transparent 1.5px 11px); }
 .choosing .card { cursor: pointer; }
-.choosing .card:hover .front { box-shadow: 0 0 0 4px var(--teal); }
+.choosing .card:hover:not(:disabled) :is(.front, .back) { box-shadow: 0 0 0 4px var(--teal); }
 
 #star { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-size: 6vh; line-height: 1; color: var(--card); opacity: 0; transition: opacity 0.12s; text-shadow: 0 0 6px rgb(33 26 20 / 0.5); }
 #star.on { opacity: 1; animation: beat 0.4s ease-in-out infinite alternate; }
+.counting #star { color: var(--red); text-shadow: none; }
+
+/* Four lamps, one for each digit. They say which one to look at, then how sure it is. */
+#lamps { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: none; gap: 3.4vh; transition: opacity 0.2s; }
+.counting #lamps { display: flex; }
+.counting:has(#star.on) #lamps { opacity: 0; }
+.counting .card { transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.3, 1), opacity 0.3s; }
+#lamps i { width: 5.4vh; height: 5.4vh; border: 3px solid var(--ink); border-radius: 50%; --sure: 0; transition: scale 0.2s, background-color 0.3s;
+  background: color-mix(in srgb, var(--teal) calc(100% * var(--sure)), var(--card)); }
+#lamps i.on { background: var(--red); scale: 1.35; box-shadow: 0 0 0 1vh rgb(184 50 31 / 0.2); }
 @keyframes beat { to { scale: 0.72; } }
 #dot { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--teal); opacity: 0; box-shadow: 0 0 0 3px #fff; }
 #dot.on { opacity: 0.75; }
+#trail { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0.78; }
 
 /* What it says */
 #says { z-index: 2; inset: auto 0 0; padding: 0 24px 3.2vh; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
@@ -111,18 +167,29 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .centred #says { inset: 0; padding-top: 34vh; }
 .reveal #says { inset: auto 0 0; padding-bottom: 7vh; }
 
-/* How it knew */
-#secret { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3vh 24px 17vh; text-align: center; }
-#boards { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.4vh 26px; margin-top: 3.4vh; max-width: 1240px; }
-#boards figure { margin: 0; width: 25vh; }
-#boards.few figure { width: 35vh; }
-#boards svg { display: block; width: 100%; background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; }
-#boards figcaption { margin-top: 8px; font-size: 17px; }
-#boards .place { fill: none; stroke: #b9a88c; stroke-width: 0.4; }
-#boards .yours { fill: #f3c4b6; stroke: var(--red); stroke-width: 0.8; }
-#boards .gaze { fill: var(--teal); }
+/* How it knew. The table shrinks into a screen, and the trick plays again on it. */
+#table { transform-origin: 0 0; transition: transform 0.7s cubic-bezier(0.3, 0.75, 0.3, 1), opacity 0.35s; }
+[data-scene="secret"] #table { transform: translate(3vw, 17vh) scale(0.6); overflow: hidden; background: #fbf3e0; box-shadow: 0 0 0 6px var(--ink); border-radius: 8px; }
+[data-scene="secret"] #dot { display: none; }
+#verdict { position: absolute; left: 3vw; top: 4.2vh; }
+#why { position: absolute; left: 3vw; top: 11.2vh; margin: 0; font-size: 18px; }
+#score { position: absolute; left: 3vw; width: 60vw; top: 79.5vh; margin: 0; max-width: none; }
+#mind { position: absolute; left: 66vw; right: 3vw; top: 17vh; height: 60vh; display: flex; flex-direction: column; }
+#strip { width: 100%; aspect-ratio: 4; border-radius: 6px; box-shadow: 0 0 0 3px var(--ink); background: var(--soft); }
+#mind .small { margin: 8px 0 1.6vh; }
+#bars { flex: 1; margin: 1vh 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5vh; min-height: 0; }
+#bars li { flex: 1; display: grid; grid-template-columns: 2.4em 1fr; align-items: center; min-height: 0; --sure: 0; }
+#bars b { font: 700 clamp(15px, 2.4vh, 22px)/1 var(--serif); font-variant-numeric: lining-nums; }
+#bars b.red { color: var(--red); }
+#bars i { height: 72%; border-radius: 3px; background: var(--teal); transform-origin: 0 50%; transform: scaleX(max(0.006, var(--sure))); transition: transform 0.16s linear; }
+#bars .yours i { background: var(--red); }
+#count { margin: auto 0 1vh; text-align: center; font: 700 26vh/0.9 var(--serif); font-variant-numeric: lining-nums; color: var(--red); }
+#countWords { margin: 0 0 auto; text-align: center; font: 700 clamp(18px, 2.8vh, 28px)/1.2 var(--serif); }
+#bars:not(:empty) ~ :is(#count, #countWords), #bars:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .hunting .card .turn, .lit .gem .jewel, #star.on { animation: none; } }
 
 /* Numbers that stand as tall as letters. The font shorthand resets this, so it comes last. */
-h2, button, #line, .card .front { font-variant-numeric: lining-nums; }
+h2, h3, button, #line, .card .front { font-variant-numeric: lining-nums; }
 
-@media (max-width: 760px) { body { font-size: 16px; } #boards figure, #boards.few figure { width: 150px; } }
+@media (max-width: 760px) { body { font-size: 16px; } }

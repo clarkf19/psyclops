@@ -8,6 +8,9 @@
     looksForCard: true, // false: never settles on the secret card
     fickle: false,     // true: settles on a different card each time
     secret: "",        // the card it has in mind, by name
+    number: "",        // the four digits it has in mind
+    wants: 0,          // the trick it chooses, from the left
+    glimpses: [],      // how long it was looking right at the Queen, each time, in ms
     shift: [0, 0, 0],  // how far the head has moved, in mm: right, down, back
     light: 1,
   }, window.pretend));
@@ -32,6 +35,7 @@
       if (now > hop.until) hop = { until: now + 250 + 350 * Math.random(), at: [innerWidth * Math.random(), innerHeight * Math.random()] };
       return hop.at;
     };
+    if (body?.dataset.scene === "menu") return body.classList.contains("lit") ? middleOf(document.querySelectorAll(".gem")[me.wants]) : anywhere();
     if (body?.dataset.scene !== "show") return centre;
     if (body.classList.contains("swinging")) {
       if (!me.follows) return anywhere();
@@ -40,6 +44,8 @@
       return trail[0][1];
     }
     const up = [...document.querySelectorAll(".card.up")];
+    if (body.classList.contains("hunting")) return up.length < 12 ? centre : hunt(now, up);
+    if (body.classList.contains("counting")) return up.length < 10 ? centre : digit(now, up);
     if (up.length < 12) { search = null; return centre; }
     search ??= { found: now + 400 - 1300 * Math.log(1 - Math.random()), other: up.filter((c) => !tried.includes(c))[0] };
     if (!tried.includes(search.other)) tried = [...tried.slice(-10), search.other];
@@ -53,6 +59,37 @@
     }
     const mm = innerWidth / SCREEN_MM;
     return [hop.at[0] + slip[0] * mm, hop.at[1] + slip[1] * mm];
+  }
+
+  /** Looks at the digit whose lamp is on, after a moment to react and find it. */
+  let lamp = "", arrive = 0;
+  function digit(now, up) {
+    const beat = document.body.dataset.beat;
+    if (beat === undefined) return hop.at || [innerWidth / 2, innerHeight / 2];
+    if (beat !== lamp) { lamp = beat; arrive = now + (beat === "0" ? 550 : 400) - 350 * Math.log(1 - Math.random()); }
+    if (now > hop.until) {
+      const there = now > arrive && Math.random() > 0.05;
+      hop = { until: now + 180 + 140 * Math.random(), at: middleOf(there ? up.find((c) => c.dataset.name === me.number[beat]) : up[Math.floor(Math.random() * 10)]) };
+      hop.at = hop.at.map((v) => v + (7 * bell() * innerWidth) / SCREEN_MM);
+    }
+    return now > arrive - 250 || beat === "0" ? hop.at : (hop.at ??= [innerWidth / 2, innerHeight / 2]);
+  }
+
+  /** Reads the cards one by one, mostly nearby ones it has not just read, and sometimes jumps across the table. */
+  let here = 0, read = [], onHer = 0, before = 0;
+  function hunt(now, up) {
+    const at = up.map(middleOf);
+    if (now > hop.until) {
+      read[here] = now;
+      const jump = Math.random() < 0.2, pull = at.map((p, i) => (i === here ? 0 : (jump ? 1 : Math.exp(-Math.hypot(p[0] - at[here][0], p[1] - at[here][1]) / (0.18 * innerWidth))) * (now - (read[i] ?? -1e9) < 5000 ? 0.15 : 1)));
+      let pick = Math.random() * pull.reduce((a, b) => a + b, 0);
+      here = Math.max(0, pull.findIndex((v) => (pick -= v) <= 0));
+      hop = { until: now + 200 + 80 * Math.random() - 80 * Math.log(1 - Math.random()), at: at[here].map((v) => v + (5 * bell() * innerWidth) / SCREEN_MM) };
+    }
+    if (up[here].dataset.name === "Queen of Hearts") onHer += Math.min(100, now - before);
+    else if (onHer) { me.glimpses.push(Math.round(onHer)); onHer = 0; }
+    before = now;
+    return hop.at;
   }
 
   // ---------- The body ----------

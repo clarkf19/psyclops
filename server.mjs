@@ -22,7 +22,7 @@ const send = (res, status, body) => {
 };
 
 async function saveRun(req, res, kind) {
-  if (!/^(watch|game)$/.test(kind)) return send(res, 400, { error: "Unknown kind of run" });
+  if (!/^(watch|card|number|lady)$/.test(kind)) return send(res, 400, { error: "Unknown kind of run" });
   const parts = [];
   let size = 0;
   for await (const part of req) {
