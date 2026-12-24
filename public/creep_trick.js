@@ -4,10 +4,9 @@ import * as party from "./party.js";
 import { sound } from "./sound.js";
 import { between, follow, mood, pause, ready, say, show, unlessStopped } from "./stage.js";
 
-const { C } = party;
+const { C, CUTE } = party;
 const LOOKS = [ // one for each lair
-  { kind: 5, c: C.tomato, eyes: 2 }, { kind: 2, c: C.sun, eyes: 3 }, { kind: 0, c: C.ink, eyes: 1 },
-  { kind: 3, c: C.pink, eyes: 2 }, { kind: 1, c: C.blue, eyes: 2 }, { kind: 4, c: C.cream, eyes: 1 },
+  CUTE.imp, CUTE.ghost, CUTE.cool, { kind: 2, c: C.pink, eyes: 3 }, { kind: 1, c: C.tomato, eyes: 2 }, { ...CUTE.alien, c: C.blue },
 ];
 let played = 0;
 
@@ -79,7 +78,7 @@ export async function creepTrick() {
         ...LOOKS[m.i], x: x + lurch * r * 0.07, y: y - Math.abs(lurch) * r * 0.1, r: Math.max(1, r), seed: m.i, turn: lurch * 0.09, shut: 0,
         // While you look, it stands still and pretends it was never going anywhere.
         look: m.watched ? [x + (m.i % 2 ? 900 : -900), y - 700] : "you",
-        mouth: m.watched ? "o" : mine || m.near > 0.4 ? "open" : "grin", gape: mine ? 1.35 : 1, angry: moving && m.near > 0.25, pupil: mine ? 0.26 : 0.46,
+        mouth: m.watched ? "o" : mine || m.near > 0.4 ? "open" : "grin", gape: mine ? 1.35 : 1, angry: moving && m.near > 0.25, wink: false, brows: null, pupil: mine ? 0.26 : 0.46,
       }, now, pen);
     }
     if (caughtAt) return;

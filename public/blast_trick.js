@@ -4,7 +4,8 @@ import * as party from "./party.js";
 import { sound } from "./sound.js";
 import { between, follow, mood, pause, ready, say, show, unlessStopped } from "./stage.js";
 
-const { C } = party, COLOURS = [C.sun, C.pink, C.tomato, C.mint, C.cream], KINDS = [2, 0, 5, 1, 4];
+const { C, CUTE } = party, COLOURS = [C.mint, C.sun, C.pink, C.mint, C.tomato];
+const CREW = [CUTE.alien, { kind: 2, eyes: 3 }, { kind: 4, eyes: 1 }, CUTE.alien, { kind: 5, eyes: 2 }];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let played = 0;
 
@@ -66,7 +67,7 @@ export async function blastTrick() {
     }
     for (const f of [...game.foes].sort((a, b) => a.near - b.near)) {
       const r = W * (0.02 + 0.075 * f.near ** 1.6), hot = f.heat, x = f.at[0] * W + hot * 5 * Math.sin(now / 13), y = f.at[1] * W + hot * 5 * Math.cos(now / 11);
-      party.monster({ kind: KINDS[f.id % 5], c: colour(f), eyes: 1 + (f.id % 3), seed: f.id, x, y, r: r * (1 + 0.18 * hot), turn: 0.16 * Math.sin(now / 260 + f.id), look: "you", mouth: hot > 0.15 ? "o" : "grin", angry: hot <= 0.15, shut: 0 }, now, pen);
+      party.monster({ ...CREW[f.id % 5], c: colour(f), seed: f.id, x, y, r: r * (1 + 0.18 * hot), turn: 0.16 * Math.sin(now / 260 + f.id), look: "you", mouth: hot > 0.15 ? "o" : "grin", angry: hot <= 0.15, shut: 0 }, now, pen);
       if (hot > 0.02) {
         pen.strokeStyle = "#fff"; pen.lineWidth = W * 0.0065; pen.beginPath(); pen.arc(x, y, r * 1.55 + W * 0.012, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, hot)); pen.stroke();
       }

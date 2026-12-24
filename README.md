@@ -45,6 +45,9 @@ Keys: **V** shows a dot where it thinks you are looking, and **M** turns the sou
 The arcade games only ask which of a few big, well-spaced things you are looking at, because that is what a webcam can tell
 reliably. Their rules live apart from their drawing: `public/creep.js`, `public/blast.js` and `public/stare.js`.
 
+When you sit up or lean in, every reading slides, sometimes by 10 cm. So before each game you look at a star in the middle,
+and the readings are moved back to it (`recentre` in `public/reader.js`).
+
 The monsters, the confetti and the big eyelids that close between scenes are drawn on one canvas by `public/party.js`. It
 is always empty while a mind-reading game reads your eyes, so nothing pulls them away.
 

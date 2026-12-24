@@ -4,7 +4,7 @@ import * as party from "./party.js";
 import { spots } from "./path.js";
 import { Reader } from "./reader.js";
 import { sound } from "./sound.js";
-import { SCREEN_CM, ask, between, clickCard, deal, gather, hush, layOut, makeCards, middle, moments, mood, pause, put, round, say, show, star } from "./stage.js";
+import { SCREEN_CM, ask, between, clickCard, deal, gather, hush, layOut, makeCards, middle, moments, mood, pause, put, round, say, settle, show, star } from "./stage.js";
 
 const SURE = 0.97;         // belief needed before it dares to name the card
 const FAIR = 0.5;          // less than this after the last shuffle, and it admits it can't tell
@@ -41,6 +41,7 @@ export async function cardTrick() {
     gather(cards);
     await pause(520);
 
+    if (settle(middleLooks.at)) reader.recentred();
     const seen = moments(upAt + 150, downAt), atStar = middleLooks.looks();
     if (seen.length < 7) {
       lost++;
@@ -93,7 +94,7 @@ export async function cardTrick() {
     const centre = [0.5, show.aspect * 0.42], [x, y] = centre.map((v) => v * innerWidth), last = cards[card];
     const doomed = cards.map((_, i) => i).filter((i) => i !== card).sort((a, b) => belief[a] - belief[b]);
     mood("quiet", "dark", "reveal");
-    const glutton = party.bring({ kind: 0, c: party.C.blue, eyes: 2, x, y: innerHeight * 1.4, r: innerHeight * 0.1, mouth: "smile", shut: 0, to: { y } });
+    const glutton = party.bring({ ...party.CUTE.imp, x, y: innerHeight * 1.4, r: innerHeight * 0.1, mouth: "smile", shut: 0, to: { y } });
     sound.deal();
     [...doomed, card].forEach((i, k) => {
       const a = (k / 12) * 2 * Math.PI;

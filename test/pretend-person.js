@@ -14,6 +14,7 @@
     wants: 0,          // the trick it chooses, from the left
     glimpses: [],      // how long it was looking right at the Queen, each time, in ms
     shift: [0, 0, 0],  // how far the head has moved, in mm: right, down, back
+    sits: [0, 0],      // how far off its eyes read because it sits differently now, in mm on the screen: right, down
     light: 1,
   }, window.pretend));
 
@@ -131,7 +132,7 @@
       550 + 6 * Math.sin(s / 2.3) + me.shift[2],
     ];
     const mm = SCREEN_MM / innerWidth;
-    film.push({ now, head, at: [gaze[0] * mm - SCREEN_MM / 2, gaze[1] * mm + CAMERA_ABOVE_MM], shut: now > blinkAt ? 1 : 0, tilt: 0.008 * Math.sin(s / 2.9) });
+    film.push({ now, head, at: [gaze[0] * mm - SCREEN_MM / 2 + me.sits[0], gaze[1] * mm + CAMERA_ABOVE_MM + me.sits[1]], shut: now > blinkAt ? 1 : 0, tilt: 0.008 * Math.sin(s / 2.9) });
     while (film.length > 1 && film[1].now < now - CAMERA_DELAY_MS) film.shift();
     draw(film[0]);
   }

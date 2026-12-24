@@ -4,8 +4,8 @@ import { sound } from "./sound.js";
 import { RIVALS, Referee } from "./stare.js";
 import { between, hush, mood, onLook, pause, ready, say, show, steady, unlessStopped } from "./stage.js";
 
-const { C } = party;
-const FACES = [{ kind: 0, c: C.pink, eyes: 1 }, { kind: 1, c: C.blue, eyes: 2 }, { kind: 5, c: C.tomato, eyes: 2 }];
+const { C, CUTE } = party;
+const FACES = [{ kind: 0, c: C.pink, eyes: 1 }, { ...CUTE.ghost, wink: false }, CUTE.imp];
 const CHEATS = ["wind", "fly", "boo", "yawn"], CHEAT_MS = { wind: 1700, fly: 2600, boo: 700, yawn: 1900 };
 let played = 0;
 

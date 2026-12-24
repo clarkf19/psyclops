@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, "out");
-const SCENES = ["card", "number", "lady", "moved", "small", "never-looks", "changes-mind", "looks-away", "seat", "blocked", "creep", "blast", "stare"];
+const SCENES = ["card", "number", "lady", "moved", "sat-up", "small", "never-looks", "changes-mind", "looks-away", "seat", "blocked", "creep", "blast", "stare"];
 const scene = process.argv[2];
 
 if (!scene) {
@@ -300,6 +300,19 @@ const scenes = {
     await press("Another game");
     await choose(1);
     await playNumber(2);
+  },
+  async "sat-up"() { // right after the lesson it sits so differently that everything is read 9 cm too low, as happened to a real player
+    await arrive();
+    await begin();
+    await says(/Now I know your eyes/, 90000);
+    await person({ sits: [-20, 90] });
+    await choose(0); // in the top row
+    await playCard(1);
+    await press("Another game");
+    await choose(3);
+    await playArcade("creep", 1);
+    assert.ok(Math.abs(latest("creep").moved[1] - 0.26) < 0.12, `moved back by ${latest("creep").moved}`);
+    assert.ok(scores().at(-1).seconds > 20, "the monsters should notice when it looks at them");
   },
   async small() { // a smaller, wider screen
     await arrive();

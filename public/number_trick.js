@@ -3,7 +3,7 @@ import * as party from "./party.js";
 import { BEATS, LEAST, MOST, OVER_MS, SKIP_MS, SURE, digitSpots, guess, nextOrder } from "./number.js";
 import { Reader } from "./reader.js";
 import { sound, speak } from "./sound.js";
-import { $, ask, between, clickCard, deal, hush, layOut, makeCards, moments, mood, pause, put, round, say, show, star } from "./stage.js";
+import { $, ask, between, clickCard, deal, hush, layOut, makeCards, moments, mood, pause, put, round, say, settle, show, star } from "./stage.js";
 
 const WORDS = ["First", "Second", "Third", "Fourth"];
 const NAMES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
@@ -49,6 +49,7 @@ export async function numberTrick() {
     sound.turn();
     fold();
 
+    if (settle(middleLooks.at)) reader.recentred();
     const seen = WORDS.map((_, i) => moments(beats[i] + SKIP_MS, beats[i + 1] + OVER_MS)), atStar = middleLooks.looks();
     if (seen.some((s) => s.length < 4)) {
       lost++;

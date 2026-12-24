@@ -1,7 +1,7 @@
 // What every trick shares: the table, the words, the buttons, and what the eyes did lately.
 import { Eyes } from "./eyes.js";
 import * as party from "./party.js";
-import { MOMENT_MS, Reader, slideOf } from "./reader.js";
+import { MOMENT_MS, Reader, recentre, slideOf } from "./reader.js";
 import { sound, speak } from "./sound.js";
 
 export const $ = (id) => document.getElementById(id);
@@ -12,9 +12,10 @@ export const SCREEN_CM = 34.5; // width of a 16-inch laptop screen, only used to
 
 /**
  * What it knows about this person on this screen. slide: how far the readings have moved since the lesson.
+ * moved: how far every reading is moved back, because they sit differently now.
  * targets: what there is to look at in an arcade game, for the tests, as [x, y, how urgent] in pixels.
  */
-export const show = { aspect: 0.625, learned: null, spread: null, slide: undefined, lesson: "", canSave: false, targets: () => [] };
+export const show = { aspect: 0.625, learned: null, spread: null, slide: undefined, moved: [0, 0], lesson: "", canSave: false, targets: () => [] };
 
 // ---------- The eyes ----------
 
@@ -23,6 +24,7 @@ export let looks = []; // everything seen in the last minute
 const listeners = new Set();
 
 eyes.onlook = (look) => {
+  if (look.gaze) { look.raw = look.gaze; look.gaze = look.raw.map((v, d) => v - show.moved[d]); }
   looks.push(look);
   if (looks.length > 2400) looks = looks.slice(-1800);
   for (const f of listeners) f(look);
@@ -121,6 +123,16 @@ export function lookedAt(targets, tell, ms = 1400) {
   return { chosen, off() { off(); targets.forEach((el, i) => tell(i, 0)); } };
 }
 
+/** They looked at the star from `at` on. If the readings are far off, moves them back, and returns true. */
+export function settle(at) {
+  const resting = looks.filter((l) => l.raw && !l.blink && l.t >= at + 350 && l.t < at + 850).map((l) => l.raw);
+  const moved = recentre(resting, [0.5, show.aspect / 2], show.moved);
+  if (moved === show.moved) return false;
+  Object.assign(show, { moved, slide: undefined });
+  for (const l of looks) if (l.raw && l.t >= at) l.gaze = l.raw.map((v, d) => v - moved[d]);
+  return true;
+}
+
 /** Before an arcade game: a look at the star shows how far the readings have slid, and then 3, 2, 1. */
 export async function ready() {
   mood("quiet");
@@ -128,6 +140,7 @@ export async function ready() {
   await pause(350);
   const middleLooks = await star(), centre = [0.5, show.aspect / 2];
   await pause(200); // the last looks are still on their way
+  settle(middleLooks.at);
   const reader = new Reader([centre], show.spread, show.aspect, { slide: show.slide });
   reader.sawThemLookAt(centre, middleLooks.looks());
   show.slide = reader.slide;

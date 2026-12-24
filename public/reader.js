@@ -10,6 +10,9 @@ const SLIP = 0.1;       // chance that they settle on a wrong place, so no singl
 const CHEAT = 0.1;      // chance that they are not looking for anything at all
 const SHIFT = 0.08;     // how far readings tend to slide when someone moves, in screen widths
 const STEP = 0.044;     // slides are tried in steps of this size
+const SMALL = 0.12;     // a Reader can work out slides up to about this size by itself
+const RESTLESS = 0.045; // readings that jump about more than this are not of eyes at rest
+const LOST = 0.5;       // no one slides this far
 const FLOOR = 1e-4;     // nothing is ever ruled out completely
 
 const STEPS = [-3, -2, -1, 0, 1, 2, 3];
@@ -87,6 +90,12 @@ export class Reader {
     return belief;
   }
 
+  /** The readings were just moved to a new middle: what it knew of the slide is out of date, but not what they have in mind. */
+  recentred() {
+    this.given = this.given.map((_, secret) => { const belief = this.belief(secret); return SHIFTS.map(() => belief); });
+    this.slide = ANYONE;
+  }
+
   weigh(scores) {
     this.slide = level(level(this.slide.map((p, s) => p * scores[s])).map((p) => p + FLOOR));
   }
@@ -107,6 +116,21 @@ export class Reader {
  * also move and look around differently afterwards, which adds about 2 cm on a laptop.
  */
 export const expectedSpread = (lesson) => lesson.map((s) => Math.hypot(1.15 * s, 0.06));
+
+/**
+ * When someone sits up or leans in, every reading can slide by 10 cm, far more than a Reader looks for.
+ * looks: raw readings while they looked at a known place. moved: how far the readings are already being moved back.
+ * Returns how far to move them back from now on. It stays the same if the slide is small, or if their eyes were not at rest.
+ */
+export function recentre(looks, at, moved = [0, 0]) {
+  if (looks.length < 5) return moved;
+  const half = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
+  const rest = [0, 1].map((d) => half(looks.map((l) => l[d])));
+  if ([0, 1].some((d) => half(looks.map((l) => Math.abs(l[d] - rest[d]))) > RESTLESS)) return moved;
+  const off = rest.map((v, d) => v - at[d]);
+  if (Math.hypot(...off) > LOST || Math.hypot(off[0] - moved[0], off[1] - moved[1]) < SMALL) return moved;
+  return off;
+}
 
 /** Its best guess of the slide, in screen widths. */
 export const slideOf = (slide) => [0, 1].map((d) => (slide || []).reduce((a, p, s) => a + p * SHIFTS[s][d], 0));

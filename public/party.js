@@ -1,7 +1,7 @@
 // Everything that moves and isn't a card: the monsters, the confetti, and the big eyelids that close between scenes.
 // One canvas over the page. It is empty and still whenever a trick is reading someone's eyes.
 
-export const C = { tomato: "#ff5a3c", ink: "#1b1330", sun: "#ffe14d", blue: "#2b6bff", pink: "#ffb3d1", mint: "#19c08a", cream: "#fff6e6", sky: "#8fd3ff" };
+export const C = { tomato: "#ff5a3c", ink: "#1b1330", sun: "#ffe14d", blue: "#2b6bff", pink: "#ffb3d1", mint: "#19c08a", cream: "#fff6e6", sky: "#8fd3ff", grape: "#8f5bff", ghost: "#fbfaff" };
 export const ALL = [C.sun, C.blue, C.pink, C.mint, C.cream, C.tomato];
 const TAU = 2 * Math.PI;
 
@@ -26,8 +26,8 @@ export const lookAt = (x, y) => { watching = x === undefined ? null : [x, y]; };
 const oval = (x, y, rx, ry, fill, pen = g) => { pen.fillStyle = fill; pen.beginPath(); pen.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, TAU); pen.fill(); };
 
 /**
- * m: { x, y, r, kind, c (colour), eyes, seed, mouth, face, look, shut, stretch, turn, text }
- * mouth: smile, grin, open, o, sad, flat or none. look: a place in pixels, or "you" for straight ahead. shut: 0 to 1.
+ * m: { x, y, r, kind, c (colour), eyes, seed, mouth, look, shut, stretch, turn, text, shades, almond, brows, wink }
+ * mouth: smile, grin, open, o, sad, flat, smirk, tongue, beam or none. brows: sly or cross. look: a place in pixels, or "you" for straight ahead. shut: 0 to 1.
  */
 export function monster(m, now, pen = g) {
   const { x, y, r, kind = 0, c, eyes = 2, seed = 0, mouth = "smile", stretch = 0, turn = 0 } = m, t = now / 1000;
@@ -54,8 +54,16 @@ export function monster(m, now, pen = g) {
   if (kind === 1) pen.roundRect(-r * 0.86, -r, r * 1.72, r * 2, r * 0.44);
   else if (kind === 2) for (let i = 0; i <= 90; i++) { const a = (i / 90) * TAU, q = r * (1 + 0.12 * Math.cos(9 * a + (calm.matches ? 0 : 0.8 * t))); pen.lineTo(q * Math.cos(a), q * Math.sin(a)); }
   else if (kind === 3) { pen.moveTo(-r * 0.95, r); pen.bezierCurveTo(-r * 0.95, -r * 1.6, r * 0.95, -r * 1.6, r * 0.95, r); for (let i = 0; i < 4; i++) { const w = (r * 1.9) / 4, from = r * 0.95 - i * w; pen.quadraticCurveTo(from - w / 2, r * 0.62, from - w, r); } }
+  else if (kind === 6) { pen.moveTo(0, r); pen.bezierCurveTo(-r * 0.5, r, -r * 1.12, r * 0.2, -r * 0.98, -r * 0.35); pen.bezierCurveTo(-r * 0.85, -r * 1.2, r * 0.85, -r * 1.2, r * 0.98, -r * 0.35); pen.bezierCurveTo(r * 1.12, r * 0.2, r * 0.5, r, 0, r); }
   else pen.arc(0, 0, r, 0, TAU);
   pen.fill();
+  if (r > 5) { // soft light from the top left, so they look round enough to squeeze
+    const glow = pen.createRadialGradient(-r * 0.35, -r * 0.5, r * 0.1, 0, 0, r * 1.35), deep = c === C.ghost ? "120 100 200" : "40 10 90";
+    glow.addColorStop(0, "rgb(255 255 255 / 0.34)"); glow.addColorStop(0.45, "rgb(255 255 255 / 0)"); glow.addColorStop(1, `rgb(${deep} / 0.3)`);
+    pen.fillStyle = glow; pen.fill();
+  }
+  if (c === C.ghost) { pen.strokeStyle = "#cfc6ee"; pen.lineWidth = Math.max(1, r * 0.045); pen.stroke(); }
+  pen.fillStyle = pen.strokeStyle = c;
   if (kind === 4) { pen.lineWidth = r * 0.1; pen.beginPath(); pen.moveTo(0, -r * 0.9); pen.quadraticCurveTo(r * 0.1, -r * 1.3, Math.sin(3 * t + seed) * r * 0.2, -r * 1.45); pen.stroke(); oval(Math.sin(3 * t + seed) * r * 0.2, -r * 1.5, r * 0.15, r * 0.15, c, pen); }
 
   if (m.hat) { // a crown
@@ -66,15 +74,17 @@ export function monster(m, now, pen = g) {
 
   // Eyes. They never quite all blink together.
   const big = r * [0, 0.5, 0.37, 0.27][eyes], up = m.text !== undefined ? -r * 0.5 : -r * 0.16, size = m.text !== undefined ? big * 0.62 : big;
-  const blink = m.shut ?? (calm.matches || (t + seed * 1.7) % 4.3 > 0.14 ? 0 : 1);
-  for (let i = 0; i < eyes; i++) {
-    const ex = (i - (eyes - 1) / 2) * size * 2.1, ey = up;
+  const lid = m.shut ?? (calm.matches || (t + seed * 1.7) % 4.3 > 0.14 ? 0 : 1);
+  if (m.shades) { shades(pen, r, t + seed); }
+  else if (m.almond) almonds(pen, m, r, lid, look);
+  else for (let i = 0; i < eyes; i++) {
+    const ex = (i - (eyes - 1) / 2) * size * 2.1, ey = up, blink = m.wink && i === eyes - 1 && !m.angry ? 1 : lid;
     if (blink >= 0.95) { pen.strokeStyle = line; pen.lineWidth = Math.max(1.5, r * 0.055); pen.beginPath(); pen.moveTo(ex - size * 0.8, ey); pen.quadraticCurveTo(ex, ey + size * 0.35, ex + size * 0.8, ey); pen.stroke(); continue; }
     oval(ex, ey, size, size, "#fff", pen);
     if (c === C.cream || c === "#fff") { pen.strokeStyle = C.ink; pen.lineWidth = Math.max(1.5, r * 0.045); pen.stroke(); }
     let px = 0, py = 0;
     if (look && look !== "you") { const dx = look[0] - x - ex, dy = look[1] - y - ey, d = Math.hypot(dx, dy) || 1, f = Math.min(1, d / (r * 1.6)) * size * 0.47; px = (dx / d) * f; py = (dy / d) * f; }
-    const p = size * (m.pupil ?? 0.48);
+    const p = size * (m.pupil ?? 0.56);
     oval(ex + px, ey + py, p, p, C.ink, pen);
     oval(ex + px - p * 0.32, ey + py - p * 0.36, p * 0.26, p * 0.26, "#fff", pen);
     if (blink > 0 || m.angry) { // a lid coming down, or a scowl
@@ -86,12 +96,24 @@ export function monster(m, now, pen = g) {
     }
   }
 
+  if (m.brows && m.text === undefined && !m.angry) { // sly ones point up at the ends, cross ones point down in the middle
+    pen.strokeStyle = C.ink; pen.lineWidth = r * 0.085;
+    for (const s of [-1, 1]) { pen.beginPath(); pen.moveTo(s * r * 0.14, -r * 0.5); pen.quadraticCurveTo(s * r * 0.45, -r * (m.brows === "sly" ? 0.62 : 0.6), s * r * 0.72, -r * (m.brows === "sly" ? 0.86 : 0.72)); pen.stroke(); }
+  }
+  if (m.text === undefined && eyes > 1 && !m.angry && !dark(c)) for (const s of [-1, 1]) oval(s * r * 0.64, r * 0.3, r * 0.15, r * 0.09, c === C.tomato || c === C.pink ? "rgb(220 30 90 / 0.28)" : c === C.mint ? "rgb(255 150 150 / 0.65)" : "rgb(255 80 130 / 0.4)", pen); // blushing
+
   // Mouth
   const my = m.text !== undefined ? -r * 0.12 : r * 0.4;
   pen.strokeStyle = line;
   pen.lineWidth = Math.max(1.5, r * 0.065);
   pen.beginPath();
   if (mouth === "smile" && m.text === undefined) { pen.arc(0, my - r * 0.06, r * 0.21, 0.14 * Math.PI, 0.86 * Math.PI); pen.stroke(); }
+  if (mouth === "beam") { pen.lineWidth *= 1.25; pen.moveTo(-r * 0.42, my - r * 0.02); pen.quadraticCurveTo(0, my + r * 0.52, r * 0.42, my - r * 0.02); pen.stroke(); }
+  if (mouth === "smirk") { pen.moveTo(-r * 0.26, my + r * 0.04); pen.quadraticCurveTo(r * 0.08, my + r * 0.3, r * 0.36, my - r * 0.06); pen.stroke(); }
+  if (mouth === "tongue") {
+    pen.fillStyle = C.ink; pen.moveTo(-r * 0.3, my - r * 0.04); pen.quadraticCurveTo(0, my + r * 0.04, r * 0.3, my - r * 0.04); pen.bezierCurveTo(r * 0.28, my + r * 0.34, -r * 0.28, my + r * 0.34, -r * 0.3, my - r * 0.04); pen.fill();
+    pen.fillStyle = "#ff6f91"; pen.beginPath(); pen.roundRect(-r * 0.03, my + r * 0.08, r * 0.25, r * 0.33, r * 0.12); pen.fill();
+  }
   if (mouth === "sad") { pen.arc(0, my + r * 0.24, r * 0.21, 1.16 * Math.PI, 1.84 * Math.PI); pen.stroke(); }
   if (mouth === "flat") { pen.moveTo(-r * 0.2, my + r * 0.06); pen.lineTo(r * 0.2, my + r * 0.06); pen.stroke(); }
   if (mouth === "o") { pen.ellipse(r * 0.05, my + r * 0.08, r * 0.09, r * 0.11, 0, 0, TAU); pen.stroke(); }
@@ -112,13 +134,51 @@ export function monster(m, now, pen = g) {
   pen.restore();
 }
 
+/** Sunglasses, with light sliding over them now and then. */
+function shades(pen, r, t) {
+  pen.fillStyle = pen.strokeStyle = C.ink; pen.lineWidth = r * 0.12;
+  pen.beginPath(); pen.moveTo(-r * 0.97, -r * 0.3); pen.lineTo(r * 0.97, -r * 0.3); pen.stroke();
+  pen.beginPath();
+  for (const s of [-1, 1]) { pen.moveTo(s * r * 0.07, -r * 0.34); pen.lineTo(s * r * 0.82, -r * 0.34); pen.bezierCurveTo(s * r * 0.86, r * 0.2, s * r * 0.2, r * 0.26, s * r * 0.07, -r * 0.34); }
+  pen.fill();
+  pen.save(); pen.clip();
+  pen.strokeStyle = "rgb(255 255 255 / 0.5)"; pen.lineWidth = r * 0.09;
+  const slide = calm.matches ? 0 : Math.max(0, (t % 3.4) - 2.7) * r * 1.1;
+  for (const s of [-1, 1]) for (const d of [0, 0.17]) { pen.beginPath(); pen.moveTo(s * r * 0.45 + r * (d - 0.12) + slide, -r * 0.4); pen.lineTo(s * r * 0.45 + r * (d - 0.36) + slide, r * 0.2); pen.stroke(); }
+  pen.restore();
+}
+
+/** Big dark alien eyes. The light in them follows what they look at. */
+function almonds(pen, m, r, shut, look) {
+  for (const s of [-1, 1]) {
+    pen.save(); pen.translate(s * r * 0.42, -r * 0.1); pen.rotate(s * -0.5);
+    if (shut >= 0.95) { pen.strokeStyle = C.ink; pen.lineWidth = r * 0.06; pen.beginPath(); pen.moveTo(-r * 0.3, 0); pen.quadraticCurveTo(0, r * 0.14, r * 0.3, 0); pen.stroke(); pen.restore(); continue; }
+    oval(0, 0, r * 0.36, r * 0.25 * (m.angry ? 0.75 : 1) * (1 - shut), C.ink, pen);
+    pen.rotate(s * 0.5);
+    let dx = -0.08, dy = -0.09;
+    if (look && look !== "you") { const a = look[0] - m.x - s * r * 0.42, b = look[1] - m.y, d = Math.hypot(a, b) || 1; dx = (0.14 * a) / d; dy = (0.1 * b) / d; }
+    if (shut < 0.4) { oval(dx * r, dy * r, r * 0.085, r * 0.085, "#fff", pen); oval(-dx * r * 0.7, -dy * r * 0.8, r * 0.04, r * 0.04, "rgb(255 255 255 / 0.75)", pen); }
+    pen.restore();
+  }
+}
+
+/** The five everyone knows. */
+export const CUTE = {
+  imp: { kind: 5, c: C.grape, eyes: 2, brows: "sly", mouth: "beam", pupil: 0.62 },
+  cool: { kind: 0, c: C.sun, eyes: 2, shades: true, mouth: "smirk" },
+  ghost: { kind: 3, c: C.ghost, eyes: 2, wink: true, mouth: "tongue", pupil: 0.66 },
+  alien: { kind: 6, c: C.mint, eyes: 2, almond: true, mouth: "smile" },
+  grump: { kind: 5, c: C.grape, eyes: 2, brows: "cross", mouth: "sad", pupil: 0.62 },
+};
+const FAMOUS = Object.values(CUTE);
+
 /** A monster nobody has seen before, but the same one for the same number. */
-export const someone = (n) => ({ kind: [0, 1, 2, 4, 3, 5][n % 6], c: ALL[(n * 5 + (n / 6 | 0)) % 6], eyes: 1 + ((n * 7) % 3), seed: (n * 2.399) % 6 });
+export const someone = (n) => (n % 2 ? { ...FAMOUS[((n - 1) / 2) % 5], seed: (n * 2.399) % 6 } : { kind: [0, 1, 2, 4, 3, 5][n % 6], c: ALL[(n * 5 + (n / 6 | 0)) % 6], eyes: 1 + ((n * 7) % 3), seed: (n * 2.399) % 6 });
 
 /** The same, but in a colour that shows up. */
 function seen(n) {
   const who = someone(n);
-  return who.c === behind() ? { ...who, c: C.ink } : who;
+  return who.c === behind() ? { ...who, c: who.shades || who.almond ? C.pink : C.ink } : who;
 }
 
 // ---------- The one loop ----------
@@ -187,7 +247,8 @@ export function cheer(happy = true, many = 9) {
   for (let i = 0; i < many; i++) {
     const x = ((i + 0.5) / many) * innerWidth, middle = Math.abs(x - innerWidth / 2) < innerWidth * 0.24;
     if (middle) continue; // the words and buttons go there
-    bring({ ...seen(i + 3), x, y: innerHeight + 2 * r, r, mouth: happy ? "grin" : "sad", hops: happy, to: { y: innerHeight - r * (happy ? 0.9 : 0.5) } }, { wait: 60 * i });
+    const who = seen(i + 3);
+    bring({ ...who, x, y: innerHeight + 2 * r, r, mouth: !happy ? "sad" : who.mouth && who.mouth !== "sad" ? who.mouth : "grin", hops: happy, to: { y: innerHeight - r * (happy ? 0.9 : 0.5) } }, { wait: 60 * i });
   }
 }
 

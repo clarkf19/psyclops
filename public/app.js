@@ -10,14 +10,14 @@ import { expectedSpread } from "./reader.js";
 import { replay } from "./replay.js";
 import { isOn, sound, speak, toggle, wake } from "./sound.js";
 import { stareTrick } from "./stare_trick.js";
-import { $, SCREEN_CM, Stopped, ask, eyes, guard, hush, lookedAt, looks, middle, mood, onLook, pause, round, say, scene, show, steady, stop, unguard, unlessStopped, wait } from "./stage.js";
+import { $, SCREEN_CM, Stopped, ask, eyes, guard, hush, lookedAt, looks, middle, mood, onLook, pause, round, say, scene, settle, show, star, steady, stop, unguard, unlessStopped, wait } from "./stage.js";
 
 const TRICKS = [cardTrick, numberTrick, ladyTrick, creepTrick, blastTrick, stareTrick];
 const GAMES = ["card", "number", "lady", "creep", "blast", "stare"];
-const { C } = party;
+const { C, CUTE } = party;
 const FACES = [ // who stands on each tile of the menu
-  { kind: 1, c: C.ink, eyes: 2, text: "?" }, { kind: 0, c: C.blue, eyes: 1, text: "7" }, { kind: 0, c: C.cream, eyes: 2, hat: true },
-  { kind: 5, c: C.ink, eyes: 2, mouth: "grin", angry: true }, { kind: 2, c: C.sun, eyes: 3, mouth: "grin" }, { kind: 4, c: C.pink, eyes: 1, shut: 0, mouth: "flat" },
+  CUTE.imp, { kind: 0, c: C.blue, eyes: 1, text: "7" }, { kind: 0, c: C.cream, eyes: 2, hat: true },
+  CUTE.ghost, CUTE.alien, CUTE.cool,
 ];
 
 addEventListener("resize", () => stop("size"));
@@ -112,7 +112,7 @@ async function lesson() {
     await ask("Try again");
     return lesson();
   }
-  Object.assign(show, { learned, spread: expectedSpread(learned.spread), slide: undefined });
+  Object.assign(show, { learned, spread: expectedSpread(learned.spread), slide: undefined, moved: [0, 0] });
 }
 
 // ---------- Choosing a game ----------
@@ -121,6 +121,19 @@ async function lesson() {
 function sweep(where) {
   sound.blink(where);
   return unlessStopped(party.blink(where, where ? 620 : 480));
+}
+
+/** A look at the star before the menu, because people sit differently after the lesson and after a game. */
+async function centre() {
+  scene("show");
+  document.body.dataset.game = "";
+  mood("quiet");
+  hush();
+  $("cards").replaceChildren();
+  await pause(250);
+  const { at } = await star();
+  await pause(200); // the last looks are still on their way
+  settle(at);
 }
 
 /** Returns the number of the game they rest their eyes on or click, or -1 if they want to set up their eyes again. */
@@ -180,7 +193,7 @@ async function explain(result) {
   if (refused) return true;
   if ("points" in result) return ending(result);
   const tally = count(trick, right);
-  save(trick, { lesson: show.lesson, right, ...run }, result.looks, run.began);
+  save(trick, { lesson: show.lesson, moved: show.moved, right, ...run }, result.looks, run.began);
   $("verdict").textContent = verdict;
   $("why").textContent = why;
   $("score").textContent = `${trick === "lady" ? `She has escaped ${tally.right} of ${tally.all} times.` : `Right ${tally.right} of ${tally.all} so far.`} ${note}`;
@@ -200,7 +213,7 @@ async function explain(result) {
 async function ending({ trick, right, points, unit, word, line, run, looks }) {
   const all = JSON.parse(localStorage.getItem("bests") || "{}"), before = all[trick] ?? 0, record = points > before;
   if (record) localStorage.setItem("bests", JSON.stringify({ ...all, [trick]: points }));
-  save(trick, { lesson: show.lesson, right, points, ...run }, looks, run.began);
+  save(trick, { lesson: show.lesson, moved: show.moved, right, points, ...run }, looks, run.began);
   for (const [id, text] of Object.entries({ word, points, unit, how: line, best: record ? (before ? `New record! It was ${before}.` : "That's your first score.") : `Your best is ${before}.` })) $(id).textContent = text;
   hush();
   party.still();
@@ -284,6 +297,7 @@ $("start").onclick = async () => {
     guard();
     try {
       if (!show.learned) await lesson();
+      await centre();
       const i = await menu(), trick = TRICKS[i];
       if (!trick) { show.learned = null; continue; }
       party.still();

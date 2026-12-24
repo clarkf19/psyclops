@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LOOK_MS, nextLayout, pickDeck } from "../public/cards.js";
-import { MOMENT_MS, Reader, expectedSpread } from "../public/reader.js";
+import { MOMENT_MS, Reader, expectedSpread, recentre } from "../public/reader.js";
 import { spots } from "../public/path.js";
 import { random } from "./random.mjs";
 
@@ -30,10 +30,13 @@ function game(r, { miss = 3, moved = 0, squash = 0, lost = 0.05, wrong = 0, smar
   const read = (p, bad) => [p[0] + slid[0] + bad[0] + 0.5 * s * r.bell(), ASPECT / 2 + (p[1] - ASPECT / 2) * (1 - squash) + slid[1] + bad[1] + 0.5 * s * r.bell()];
   const badness = () => [0.85 * s * r.bell(), 0.85 * s * r.bell()];
   const reader = new Reader(at, spread, ASPECT);
-  let layout = null, round = 0, top = 0;
+  let layout = null, round = 0, top = 0, back = [0, 0];
+  const put = (looks) => looks.map((l) => l.map((v, d) => v - back[d]));
   while (round < most) {
     const middle = badness();
-    reader.sawThemLookAt([0.5, ASPECT / 2], [0, 1, 2].map(() => read([0.5, ASPECT / 2], middle)));
+    const star = Array.from({ length: 12 }, () => read([0.5, ASPECT / 2], middle)), now = recentre(star, [0.5, ASPECT / 2], back);
+    if (now !== back) { back = now; reader.recentred(); }
+    reader.sawThemLookAt([0.5, ASPECT / 2], put(star.slice(0, 3)));
     layout = nextLayout(reader.belief(), layout, at, spread, r, smart ? 400 : 1);
     const bad = at.map(badness), theirs = r() < wrong ? Math.floor(r() * 12) : card, findAt = r() < lost ? 99 : 2 + Math.floor(-Math.log(1 - r()) * 7), looks = [];
     for (let k = 0, where = Math.floor(r() * 12); k < MOMENTS; k++) {
@@ -41,7 +44,7 @@ function game(r, { miss = 3, moved = 0, squash = 0, lost = 0.05, wrong = 0, smar
       else if (k % 2 === 0) where = Math.floor(r() * 12);
       looks.push(read(at[where], bad[where]));
     }
-    reader.sawThemSearch(layout, looks);
+    reader.sawThemSearch(layout, put(looks));
     round++;
     top = Math.max(...reader.belief().slice(0, 12));
     if (round >= 3 && (top >= 0.97 || reader.belief()[12] > 0.9)) break;
@@ -66,6 +69,7 @@ for (const [name, how, atLeast] of [
   ["bad tracking, off by 6 cm", { miss: 6 }, 0.8],
   ["moved 4 cm since the watch", { miss: 3, moved: 4 }, 0.93],
   ["moved 4 cm, and up-down read 30% too small", { miss: 3, moved: 4, squash: 0.3 }, 0.88],
+  ["sat up, so everything is read 10 cm off", { miss: 3, moved: 10 }, 0.93],
   ["loses their card on 3 shuffles in 10", { miss: 3, lost: 0.3 }, 0.93],
   ["stares at a wrong card on 2 shuffles in 10", { miss: 3, wrong: 0.2 }, 0.93],
 ]) {
@@ -76,6 +80,17 @@ for (const [name, how, atLeast] of [
     assert.ok(g.rightWhenSure >= 0.93, `when sure it is right only ${pc(g.rightWhenSure)}`);
   });
 }
+
+test("it moves the readings back only when someone rests their eyes far from where they should be", () => {
+  const r = random(3), at = [0.5, 0.3], around = (x, y, wobble) => Array.from({ length: 14 }, () => [x + wobble * r.bell(), y + wobble * r.bell()]);
+  const near = (a, b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.02, `${a} is not ${b}`);
+  near(recentre(around(0.41, 0.58, 0.012), at), [-0.09, 0.28]);
+  near(recentre(around(0.5, 0.3, 0.012), at, [-0.09, 0.28]), [0, 0]);
+  const before = [0.1, 0];
+  assert.equal(recentre(around(0.66, 0.33, 0.012), at, before), before, "a small slide");
+  assert.equal(recentre(around(0.41, 0.58, 0.15), at, before), before, "eyes that wander");
+  assert.equal(recentre(around(0.41, 0.58, 0.012).slice(0, 4), at, before), before, "hardly any looks");
+});
 
 test("smart shuffles beat random ones", () => {
   const smart = many(150, 8, { miss: 5 }), plain = many(150, 8, { miss: 5, smart: false });
