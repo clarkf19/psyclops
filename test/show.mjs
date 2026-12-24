@@ -183,8 +183,23 @@ const scenes = {
     await picture("refuses");
     await person({ follows: true });
     await press("Try again");
-    await pickCard();
+    const { secret } = await pickCard();
     tellLesson();
+    await page.keyboard.press("v"); // shows a dot where it thinks they are looking
+    const away = [];
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(100);
+      away.push(await page.evaluate((name) => {
+        const middle = (el) => { const b = el.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+        const dot = middle(document.getElementById("dot")), card = middle(document.querySelector(`.card[data-name="${name}"]`));
+        return (34.5 * Math.hypot(dot[0] - card[0], dot[1] - card[1])) / innerWidth;
+      }, secret));
+    }
+    const usual = away.sort((a, b) => a - b)[20];
+    report.push(`   the dot stays ${usual.toFixed(1)} cm from the card they look at`);
+    assert.equal(await page.$eval("#dot", (d) => getComputedStyle(d).opacity), "0.75");
+    assert.ok(usual < 4);
+    await picture("dot");
   },
   async seat() {
     await arrive({ here: false });
