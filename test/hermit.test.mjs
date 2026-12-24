@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 test("nothing is sent to another website", async () => {
   const sent = [];
   globalThis.self = Object.assign(globalThis, {
-    location: new URL("https://example.test/eyes-only/worker.js"),
+    location: new URL("https://example.test/psyclops/worker.js"),
     fetch: async (url) => { sent.push(String(url?.url ?? url)); return new Response("ok"); },
     XMLHttpRequest: class { open(how, url) { sent.push(String(url)); } },
   });
@@ -16,7 +16,7 @@ test("nothing is sent to another website", async () => {
   }
   assert.deepEqual(sent, []);
   await fetch("./lib/face_landmarker.task");
-  await fetch(new URL("https://example.test/eyes-only/a.wasm"));
+  await fetch(new URL("https://example.test/psyclops/a.wasm"));
   new XMLHttpRequest().open("GET", "lib/a.js");
   assert.equal(sent.length, 3);
 });

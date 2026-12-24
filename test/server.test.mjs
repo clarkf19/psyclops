@@ -38,7 +38,7 @@ after(async () => {
 test("it serves the show", async () => {
   const page = await ask("/");
   assert.equal(page.status, 200);
-  assert.match(page.text, /Eyes Only/);
+  assert.match(page.text, /Psyclops/);
   assert.match(page.headers["content-security-policy"], /default-src 'self'/);
   for (const file of ["/app.js", "/worker.js", "/style.css"]) assert.equal((await ask(file)).status, 200, file);
 });
