@@ -1,10 +1,12 @@
 // A made-up person for testing. It draws a face and hands it to the page as the webcam.
-// The eyes turn the way real ones would to look at things on this screen: the watch, the star, a card.
+// The eyes turn the way real ones would to look at things on this screen: the little monster, the star, a card.
 // Settings come from window.pretend, and the test can change them at any time.
 (() => {
   const me = (window.pretend = Object.assign({
     here: true,        // false: an empty room
     follows: true,     // false: looks around instead of following the watch
+    stares: false,     // true: never blinks, until the test says so
+    dozes: false,      // true: stares at the middle in the arcade games
     looksForCard: true, // false: never settles on the secret card
     fickle: false,     // true: settles on a different card each time
     secret: "",        // the card it has in mind, by name
@@ -21,6 +23,8 @@
 
   // ---------- Where it wants to look, in page pixels ----------
 
+  let targets = () => [];
+  addEventListener("load", async () => { const { show } = await import("/stage.js"); targets = () => show.targets(); });
   const trail = [];
   let search = null, tried = [], hop = { until: 0, at: null }, slip = [0, 0];
 
@@ -35,8 +39,16 @@
       if (now > hop.until) hop = { until: now + 250 + 350 * Math.random(), at: [innerWidth * Math.random(), innerHeight * Math.random()] };
       return hop.at;
     };
-    if (body?.dataset.scene === "menu") return body.classList.contains("lit") ? middleOf(document.querySelectorAll(".gem")[me.wants]) : anywhere();
+    if (body?.dataset.scene === "menu") return body.classList.contains("lit") ? middleOf(document.querySelectorAll(".offer")[me.wants]) : anywhere();
     if (body?.dataset.scene !== "show") return centre;
+    if (body.classList.contains("playing")) {
+      if (body.dataset.game === "stare" || me.dozes) return centre;
+      if (now > hop.until) { // looks at whatever is closest to getting them
+        const worst = targets().sort((a, b) => b[2] - a[2])[0];
+        hop = { until: now + 240 + 160 * Math.random(), at: worst ? [worst[0], worst[1]].map((v) => v + (6 * bell() * innerWidth) / SCREEN_MM) : centre };
+      }
+      return hop.at;
+    }
     if (body.classList.contains("swinging")) {
       if (!me.follows) return anywhere();
       trail.push([now, middleOf(document.getElementById("jewel"))]);
@@ -111,7 +123,8 @@
   function live(now) {
     const s = now / 1000, to = wanted(now);
     gaze = gaze ? gaze.map((v, i) => v + 0.65 * (to[i] - v)) : to;
-    if (now > blinkAt + 160) blinkAt = now + 2500 + 3000 * Math.random();
+    if (now > blinkAt + 160) blinkAt = now + (me.stares ? 1e9 : 2500 + 3000 * Math.random());
+    if (!me.stares && blinkAt > now + 1e6) blinkAt = now;
     const head = [
       3 * Math.sin(s / 1.8) + 1.5 * Math.sin(s / 0.7) + me.shift[0],
       22 + 2 * Math.sin(s / 1.3) + me.shift[1],

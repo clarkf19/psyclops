@@ -72,8 +72,16 @@ export const sound = {
   },
   vanish: () => tone(740, { to: 1480, lasts: 0.18, loud: 0.3 }),
   chosen: () => { tone(523, { lasts: 0.3, loud: 0.2, shape: "triangle" }); tone(784, { after: 0.09, lasts: 0.7, loud: 0.2, shape: "triangle" }); },
-  curtain: () => { hiss(420, { lasts: 0.9, loud: 1.1, narrow: 0.7 }); hiss(1300, { after: 0.12, lasts: 0.7, loud: 0.25, narrow: 0.6 }); },
-  dust: (i) => { hiss(2300 + 160 * i, { lasts: 0.22, loud: 0.75, narrow: 1.4 }); tone(330 * 1.06 ** i, { lasts: 0.16, loud: 0.12, shape: "triangle" }); },
+  blink: (open) => tone(open ? 220 : 520, { to: open ? 620 : 160, lasts: 0.3, loud: 0.22, shape: "triangle" }),
+  chomp: (i) => { hiss(900 + 60 * i, { lasts: 0.07, loud: 1.4, narrow: 2 }); tone(200 + 14 * i, { to: 95, lasts: 0.13, loud: 0.5, shape: "square" }); },
+  burp: () => { tone(120, { to: 62, lasts: 0.5, loud: 0.5, shape: "sawtooth" }); hiss(300, { lasts: 0.4, loud: 0.5 }); },
+  pop: (i = 0) => { tone(380 * 1.06 ** (i % 12), { to: 950, lasts: 0.09, loud: 0.35, shape: "square" }); hiss(3000, { lasts: 0.1, loud: 0.6 }); },
+  ouch: () => { tone(230, { to: 55, lasts: 0.45, loud: 0.6, shape: "sawtooth" }); hiss(350, { lasts: 0.3, loud: 1 }); },
+  step: () => tone(74, { to: 48, lasts: 0.12, loud: 0.5 }),
+  boo: () => { for (const p of [98, 139, 196, 277]) tone(p, { to: p * 0.6, lasts: 0.9, loud: 0.3, shape: "sawtooth" }); hiss(1200, { lasts: 0.7, loud: 1.4, narrow: 0.5 }); },
+  wind: () => hiss(700, { lasts: 1.4, loud: 0.9, narrow: 0.6 }),
+  fly: () => { for (let i = 0; i < 14; i++) tone(210 + 40 * Math.sin(i), { after: 0.11 * i, lasts: 0.13, loud: 0.07, shape: "sawtooth" }); },
+  count: (n) => tone(n ? 392 : 784, { lasts: n ? 0.18 : 0.5, loud: 0.3, shape: "square" }),
   no: () => tone(196, { to: 104, lasts: 0.6, loud: 0.6, shape: "triangle" }),
 };
 
@@ -90,7 +98,7 @@ export function speak(text) {
   const who = on && text && engine && voice();
   if (!who) return Promise.resolve();
   const line = new SpeechSynthesisUtterance(text);
-  Object.assign(line, { voice: who, lang: who.lang, pitch: 0.75, rate: 0.98 });
+  Object.assign(line, { voice: who, lang: who.lang, pitch: 1.1, rate: 1.08 });
   return new Promise((done) => {
     line.onend = line.onerror = done;
     setTimeout(done, 1500 + 95 * text.length); // some browsers forget to say they have finished

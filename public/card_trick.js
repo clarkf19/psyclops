@@ -1,6 +1,6 @@
 // Trick one: think of a card, and it names it.
 import { LOOK_MS, nextLayout, pickDeck } from "./cards.js";
-import * as magic from "./magic.js";
+import * as party from "./party.js";
 import { spots } from "./path.js";
 import { Reader } from "./reader.js";
 import { sound } from "./sound.js";
@@ -88,35 +88,50 @@ export async function cardTrick() {
     return sum + Math.hypot(middle(late.map((g) => g[0])) - at[0], middle(late.map((g) => g[1])) - at[1]) / rounds.length;
   }, 0);
 
-  /** The lights go down. The cards it has ruled out turn to dust, least likely first, and the dust shows the suit. */
+  /** A monster eats the cards it has ruled out, least likely first. Then it coughs up yours. */
   async function unmask() {
     const centre = [0.5, show.aspect * 0.42], [x, y] = centre.map((v) => v * innerWidth), last = cards[card];
     const doomed = cards.map((_, i) => i).filter((i) => i !== card).sort((a, b) => belief[a] - belief[b]);
     mood("quiet", "dark", "reveal");
-    magic.around(x, y);
+    const glutton = party.bring({ kind: 0, c: party.C.blue, eyes: 2, x, y: innerHeight * 1.4, r: innerHeight * 0.1, mouth: "smile", shut: 0, to: { y } });
     sound.deal();
     [...doomed, card].forEach((i, k) => {
       const a = (k / 12) * 2 * Math.PI;
-      put(cards[i], [centre[0] + 0.33 * Math.sin(a), centre[1] - 0.165 * Math.cos(a)], { tilt: 24 * Math.sin(a), size: 0.5 });
+      put(cards[i], [centre[0] + 0.36 * Math.sin(a), centre[1] - 0.185 * Math.cos(a)], { tilt: 24 * Math.sin(a), size: 0.5 });
     });
     const said = say(sure >= SURE ? "I have it." : "You're hard to read, but I think I have it.", 1500);
-    sound.drum(3.7);
-    await pause(700);
+    sound.drum(3.9);
+    await pause(750);
     for (const [k, i] of doomed.entries()) {
-      magic.burst(cards[i], { n: 950, tints: deck[card].red ? magic.CARD : magic.GOLD, swirl: true });
+      const box = cards[i].getBoundingClientRect();
+      Object.assign(glutton, { mouth: "open", gape: 1.15, look: [box.x + box.width / 2, box.y + box.height / 2] });
+      put(cards[i], centre, { size: 0.08, tilt: 200 });
+      await pause(130);
       cards[i].style.opacity = 0;
-      sound.dust(k);
-      await pause(125);
+      Object.assign(glutton, { mouth: "smile", puff: 0.16 });
+      glutton.to.r += innerHeight * 0.0085;
+      sound.chomp(k);
+      await pause(70);
     }
-    await said;
-    last.style.zIndex = 5;
+    const box = last.getBoundingClientRect();
+    Object.assign(glutton, { mouth: "flat", look: [box.x + box.width / 2, box.y + box.height / 2] });
+    await Promise.all([said, pause(650)]);
+    Object.assign(glutton, { mouth: "open", gape: 1.2 }); // and the last one
+    put(last, centre, { size: 0.08 });
+    await pause(260);
     last.style.opacity = 0;
-    put(last, centre, { size: 0.12 });
-    magic.form(deck[card].symbol, [x, y], innerHeight * 0.56, { font: '"Segoe UI Symbol", "Apple Symbols", serif' });
-    await pause(1050);
-    magic.scatter(1100);
+    Object.assign(glutton, { mouth: "flat", puff: 0.2, look: "you" });
+    sound.chomp(12);
+    await pause(700);
+    Object.assign(glutton, { mouth: "open", gape: 1.4, puff: 0.5 });
+    sound.burp();
+    await pause(160);
+    glutton.leaving = true;
+    glutton.to.y = innerHeight * 1.5;
     last.style.opacity = 1;
     put(last, centre, { size: 2.1, up: true });
+    party.burst([x, y], { n: 170, power: 1150, size: 14 });
+    party.cheer(true);
     sound.reveal();
     say(`Your card is the ${deck[card].name}.`);
     await pause(900);
@@ -124,7 +139,7 @@ export async function cardTrick() {
 
   /** Turns the cards over so they can point out the real one. */
   async function which(question) {
-    magic.still();
+    party.still();
     mood("choosing");
     say(question);
     cards.forEach((c) => { c.style.opacity = 1; c.style.zIndex = ""; });

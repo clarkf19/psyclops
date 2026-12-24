@@ -1,15 +1,24 @@
-// The show: learn the eyes from a swinging watch, then let them choose a trick.
+// The show: learn the eyes from a flying monster, then let them choose a game.
+import { blastTrick } from "./blast_trick.js";
 import { cardTrick } from "./card_trick.js";
-import * as magic from "./magic.js";
+import { creepTrick } from "./creep_trick.js";
 import { ladyTrick } from "./lady_trick.js";
 import { numberTrick } from "./number_trick.js";
+import * as party from "./party.js";
 import { SETTLE_MS, WATCH_MS, watchAt } from "./path.js";
 import { expectedSpread } from "./reader.js";
 import { replay } from "./replay.js";
 import { isOn, sound, speak, toggle, wake } from "./sound.js";
-import { $, SCREEN_CM, Stopped, ask, eyes, guard, hush, lookedAt, looks, middle, mood, onLook, pause, round, say, scene, show, stop, unguard, unlessStopped, wait } from "./stage.js";
+import { stareTrick } from "./stare_trick.js";
+import { $, SCREEN_CM, Stopped, ask, eyes, guard, hush, lookedAt, looks, middle, mood, onLook, pause, round, say, scene, show, steady, stop, unguard, unlessStopped, wait } from "./stage.js";
 
-const TRICKS = [cardTrick, numberTrick, ladyTrick];
+const TRICKS = [cardTrick, numberTrick, ladyTrick, creepTrick, blastTrick, stareTrick];
+const GAMES = ["card", "number", "lady", "creep", "blast", "stare"];
+const { C } = party;
+const FACES = [ // who stands on each tile of the menu
+  { kind: 1, c: C.ink, eyes: 2, text: "?" }, { kind: 0, c: C.blue, eyes: 1, text: "7" }, { kind: 0, c: C.cream, eyes: 2, hat: true },
+  { kind: 5, c: C.ink, eyes: 2, mouth: "grin", angry: true }, { kind: 2, c: C.sun, eyes: 3, mouth: "grin" }, { kind: 4, c: C.pink, eyes: 1, shut: 0, mouth: "flat" },
+];
 
 addEventListener("resize", () => stop("size"));
 document.addEventListener("visibilitychange", () => document.hidden && stop("away"));
@@ -19,6 +28,7 @@ eyes.onfail = (why) => { stop("camera"); $("hint").textContent = `${why} Reload 
 
 onLook((look) => {
   if (document.body.dataset.scene === "seat") checkSeat();
+  if (look.gaze && !look.blink) party.lookAt(...steady(look.gaze).map((v) => v * innerWidth)); // the monsters watch what you watch
   if (look.gaze) $("dot").style.transform = `translate(${look.gaze[0] * innerWidth}px, ${look.gaze[1] * innerWidth}px)`;
 });
 
@@ -38,10 +48,11 @@ function checkSeat() {
 }
 
 async function sit() {
+  await sweep(0);
+  party.clearCrowd();
   mood();
   scene("seat");
-  sound.curtain();
-  magic.curtain(1, 1700);
+  sweep(1);
   try {
     await eyes.start($("camera"));
   } catch (err) {
@@ -54,14 +65,12 @@ async function sit() {
   await wait(700); // let the full-screen change settle
 }
 
-// ---------- The watch ----------
+// ---------- Learning the eyes ----------
 
+/** Puts the little monster where it should be. Its pupil is the thing to follow. */
 function hangWatch(ms) {
-  const [x, y] = watchAt(ms, show.aspect).map((v) => v * innerWidth), top = [innerWidth / 2, -0.35 * innerHeight];
-  const long = Math.hypot(x - top[0], y - top[1]), lean = Math.atan2(top[0] - x, y - top[1]);
-  $("watch").style.transform = `translate(${x}px, ${y}px) rotate(${lean}rad)`;
-  $("chain").style.height = `${long - 0.06 * innerHeight}px`;
-  $("chain").style.transform = `translate(${top[0]}px, ${top[1]}px) rotate(${lean}rad)`;
+  const [x, y] = watchAt(ms, show.aspect).map((v) => v * innerWidth), ahead = watchAt(ms + 60, show.aspect)[0] * innerWidth;
+  $("watch").style.transform = `translate(${x}px, ${y}px) rotate(${Math.max(-0.3, Math.min(0.3, (ahead - x) * 0.012))}rad)`;
 }
 
 let sitting = 0; // which watch lesson the scores belong to
@@ -69,11 +78,12 @@ let sitting = 0; // which watch lesson the scores belong to
 async function lesson() {
   show.aspect = innerHeight / innerWidth;
   scene("show");
-  magic.still();
+  party.still();
+  document.body.dataset.game = "";
   mood("swinging");
   $("cards").replaceChildren();
   hangWatch(0);
-  await say("Keep your head still. Follow the red jewel with just your eyes.", 4200);
+  await say("Keep your head still. Follow the little guy with just your eyes.", 4200);
   hush();
   mood("swinging", "quiet");
   await pause(500);
@@ -88,8 +98,8 @@ async function lesson() {
     if (ms < WATCH_MS) requestAnimationFrame(swing); else resolve();
   })));
   await pause(300);
-  magic.burst($("watch"), { n: 1100, power: 620 });
-  sound.vanish();
+  party.burst($("watch"), { n: 90, power: 820 });
+  sound.pop(4);
   mood("centred");
   const taken = looks.filter((l) => l.t >= began && l.t < began + WATCH_MS);
   const samples = taken.filter((l) => l.seen && !l.blink).map(({ t, e, h, p }) => ({ t: t - began, e, h, p }));
@@ -105,43 +115,55 @@ async function lesson() {
   Object.assign(show, { learned, spread: expectedSpread(learned.spread), slide: undefined });
 }
 
-// ---------- Choosing a trick ----------
+// ---------- Choosing a game ----------
 
-/** Closes (0) or opens (1) the curtains between scenes. */
+/** Closes (0) or opens (1) the big eyelids between scenes. */
 function sweep(where) {
-  sound.curtain();
-  return unlessStopped(magic.curtain(where, where ? 950 : 650));
+  sound.blink(where);
+  return unlessStopped(party.blink(where, where ? 620 : 480));
 }
 
-/** Returns the trick they rest their eyes on or click, or nothing if they want the watch again. */
+/** Returns the number of the game they rest their eyes on or click, or -1 if they want to set up their eyes again. */
 async function menu() {
   await sweep(0);
+  party.clearCrowd();
+  document.body.dataset.game = "";
   scene("menu");
   mood();
-  sweep(1);
   $("cards").replaceChildren();
-  const offers = [...document.querySelectorAll(".offer")], bills = offers.map((o) => o.querySelector(".bill"));
+  const offers = [...document.querySelectorAll(".offer")];
   offers.forEach((o) => o.classList.remove("taken"));
-  const clicked = new Promise((r) => { bills.forEach((b, i) => { b.onclick = () => r(i); }); $("rewatch").onclick = () => r(-1); });
-  const heard = say("Look at the jewel above the trick you want to see.", 1200);
+  const crowd = offers.map((o, i) => {
+    const b = o.getBoundingClientRect(), r = Math.min(b.height * 0.25, b.width * 0.2);
+    return party.bring({ seed: i * 1.1, ...FACES[i], x: b.x + b.width / 2, y: b.y + b.height * 0.37, r, small: r, pops: true, quick: 16 }, { wait: 300 + 70 * i });
+  });
+  const tell = (i, full) => {
+    offers[i].style.setProperty("--look", full);
+    crowd[i].to.r = crowd[i].small * (1 + 0.28 * full);
+    crowd[i].hops = full > 0.3;
+  };
+  sweep(1);
+  const clicked = new Promise((r) => { offers.forEach((b, i) => { b.onclick = () => r(i); }); $("rewatch").onclick = () => r(-1); });
+  const heard = say("Look at the game you want, and keep looking.", 1200);
   let gaze = null, help = 0;
   try {
     const first = await Promise.race([clicked, heard.then(() => null)]);
     if (first === null) {
       mood("lit");
-      gaze = lookedAt(offers.map((o) => o.querySelector(".gem")));
-      help = setTimeout(() => say("Keep looking at the jewel, or just click the trick you want."), 9000);
+      gaze = lookedAt(offers, tell);
+      help = setTimeout(() => say("Keep looking at one, or just click it."), 9000);
     }
     const i = first ?? await unlessStopped(Promise.race([gaze.chosen, clicked]));
     clearTimeout(help);
     sound.chosen();
-    offers[i]?.classList.add("taken");
     if (i >= 0) {
-      magic.burst(offers[i].querySelector(".gem"), { n: 900, power: 700 });
+      offers[i].classList.add("taken");
+      Object.assign(crowd[i], { mouth: "open", puff: 0.4 });
+      party.burst(offers[i], { n: 80, power: 900 });
       await pause(750);
       await sweep(0);
     }
-    return TRICKS[i];
+    return i;
   } finally {
     clearTimeout(help);
     gaze?.off();
@@ -156,20 +178,42 @@ async function explain(result) {
   const { trick, right, refused, verdict, why, note, run, score } = result;
   keepScore({ trick, result: refused ? "refused" : right ? "right" : "wrong", ...score });
   if (refused) return true;
+  if ("points" in result) return ending(result);
   const tally = count(trick, right);
   save(trick, { lesson: show.lesson, right, ...run }, result.looks, run.began);
   $("verdict").textContent = verdict;
   $("why").textContent = why;
   $("score").textContent = `${trick === "lady" ? `She has escaped ${tally.right} of ${tally.all} times.` : `Right ${tally.right} of ${tally.all} so far.`} ${note}`;
   hush();
-  magic.still();
+  party.still();
   mood("dark");
   scene("secret");
   const over = replay(result);
   try {
-    return (await ask("Another trick", "Play again")) === 1;
+    return (await ask("Another game", "Play again")) === 1;
   } finally {
     over();
+  }
+}
+
+/** The end of an arcade game: the points, the best so far, and a crowd. */
+async function ending({ trick, right, points, unit, word, line, run, looks }) {
+  const all = JSON.parse(localStorage.getItem("bests") || "{}"), before = all[trick] ?? 0, record = points > before;
+  if (record) localStorage.setItem("bests", JSON.stringify({ ...all, [trick]: points }));
+  save(trick, { lesson: show.lesson, right, points, ...run }, looks, run.began);
+  for (const [id, text] of Object.entries({ word, points, unit, how: line, best: record ? (before ? `New record! It was ${before}.` : "That's your first score.") : `Your best is ${before}.` })) $(id).textContent = text;
+  hush();
+  party.still();
+  mood("dark");
+  scene("over");
+  party.cheer(right || record);
+  if (right || (record && before)) party.shower();
+  if (right) sound.reveal(); else sound.no();
+  speak(word);
+  try {
+    return (await ask("Another game", "Play again")) === 1;
+  } finally {
+    party.still();
   }
 }
 
@@ -218,18 +262,9 @@ async function save(kind, run, film, began) {
   }
 }
 
-// ---------- Curtain up ----------
+// ---------- Start ----------
 
-for (let i = 0; i < 12; i++) {
-  const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
-  for (const [k, v] of Object.entries({ class: "tick", y1: -38, y2: i % 3 ? -34 : -30, transform: `rotate(${i * 30})` })) tick.setAttribute(k, v);
-  $("ticks").append(tick);
-}
-addEventListener("pointermove", ({ clientX, clientY }) => {
-  const box = $("eye").getBoundingClientRect(), x = clientX - box.x - box.width / 2, y = clientY - box.y - box.height / 2, far = Math.hypot(x, y) || 1;
-  const reach = Math.min(1, far / 300);
-  $("pupil").setAttribute("transform", `translate(${(x / far) * reach * 46} ${(y / far) * reach * 14})`);
-});
+addEventListener("pointermove", (e) => { if (!show.learned) party.lookAt(e.clientX, e.clientY); });
 
 const showSound = () => { $("sound").textContent = isOn() ? "Sound is on" : "Sound is off"; $("sound").setAttribute("aria-pressed", isOn()); };
 $("sound").onclick = () => { wake(); toggle(); showSound(); };
@@ -238,7 +273,8 @@ addEventListener("keydown", (e) => {
   if (e.key === "m" || e.key === "M") $("sound").click();
 });
 showSound();
-magic.overture();
+party.poster();
+addEventListener("resize", () => document.body.dataset.scene === "poster" && party.poster());
 fetch("api/ready").then((r) => r.ok && r.json()).then((r) => { show.canSave = Boolean(r?.ready); $("keepRow").hidden = !show.canSave; return show.canSave && keepEarlier(); }, () => {});
 
 $("start").onclick = async () => {
@@ -248,25 +284,26 @@ $("start").onclick = async () => {
     guard();
     try {
       if (!show.learned) await lesson();
-      const trick = await menu();
+      const i = await menu(), trick = TRICKS[i];
       if (!trick) { show.learned = null; continue; }
+      party.still();
+      document.body.dataset.game = GAMES[i];
       scene("show");
-      sweep(1).catch(() => {}); // the trick begins as they open
+      sweep(1).catch(() => {}); // the game begins as they open
       while (await explain(await trick())) scene("show");
     } catch (err) {
       if (!(err instanceof Stopped)) throw err;
       unguard();
-      magic.still();
+      party.still();
       speak("");
       $("star").classList.remove("on");
       $("cards").replaceChildren();
       $("choices").replaceChildren();
-      $("digits").replaceChildren();
       if (err.message === "camera") { mood(); return scene("seat"); }
       if (err.message === "size") show.learned = null; // what it learned only fits the old screen
       scene("show");
       mood("centred");
-      say(err.message === "size" ? "The screen changed size, so I need to see your eyes follow the watch again." : "You left for a moment. Ready to carry on?");
+      say(err.message === "size" ? "The screen changed size, so I need to learn your eyes again." : "You left for a moment. Ready to carry on?");
       await ask("Carry on");
       if (err.message === "size") { try { await document.documentElement.requestFullscreen(); } catch { /* fine in a window */ } await wait(700); }
     }

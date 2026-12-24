@@ -3,29 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Mind Reader</title>
-  <meta name="description" content="Three magic tricks that read your eyes through a webcam.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 16Q16 2 30 16 16 30 2 16Z' fill='%23fffaf0' stroke='%23211a14' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23b8321f'/%3E%3C/svg%3E">
+  <title>Eyes Only</title>
+  <meta name="description" content="Six games you play with nothing but your eyes and a webcam.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23ff5a3c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23fff'/%3E%3Ccircle cx='19' cy='14' r='5' fill='%231b1330'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
-<body data-scene="poster" class="dark">
-  <div id="house" aria-hidden="true"><i></i><i></i></div>
+<body data-scene="poster">
   <canvas id="magic" aria-hidden="true"></canvas>
   <main id="poster">
-    <svg id="eye" class="eye" viewBox="-200 -110 400 220" aria-hidden="true">
-      <path class="white" d="M-190 0Q0-170 190 0 0 170-190 0Z"/>
-      <g id="pupil">
-        <circle class="iris" r="66"/>
-        <circle class="ring" r="66"/>
-        <path class="spade" d="M0-38C8-22 32-10 32 10 32 26 14 30 5 20 6 30 10 36 16 40H-16C-10 36-6 30-5 20-14 30-32 26-32 10-32-10-8-22 0-38Z"/>
-        <circle class="shine" cx="-22" cy="-30" r="8"/>
-      </g>
-      <path class="lid" d="M-190 0Q0-170 190 0"/>
-      <path class="lid thin" d="M-190 0Q0 170 190 0"/>
-    </svg>
-    <h1>The Mind Reader</h1>
-    <p class="lead">Three tricks. One webcam. It knows where you look.</p>
+    <h1>Eyes<br>only</h1>
+    <p class="lead">Six games. One webcam. You play with your eyes.</p>
     <button id="start" class="main">Start</button>
     <p class="small">It uses your webcam to follow your eyes. The video never leaves this laptop. It keeps the score, but no pictures.</p>
     <label id="keepRow" class="small" hidden><input type="checkbox" id="keep"> Also save my runs here to help improve it (this one does include tiny pictures of my eyes)</label>
@@ -33,72 +21,44 @@
 
   <section id="seat" aria-label="Get ready">
     <div id="ball"><video id="camera" muted playsinline></video></div>
-    <div id="stand" aria-hidden="true"></div>
     <p id="hint" class="lead" role="status">Getting ready</p>
     <button id="begin" class="main" disabled>Begin</button>
     <p class="small">Sit fairly close, with light on your face. It goes full screen.</p>
   </section>
 
-  <section id="table" aria-label="The show">
-    <svg id="watch" viewBox="-60 -72 120 132" aria-hidden="true">
-      <circle class="crown" cy="-62" r="9"/>
-      <rect class="gold" x="-5" y="-57" width="10" height="10" rx="2"/>
-      <circle class="gold" r="50"/>
-      <circle class="dial" r="42"/>
-      <g id="ticks"></g>
-      <path class="hand" d="M0 0L-16-20M0 0L22-12"/>
-      <circle class="jewel" id="jewel" r="7"/>
-      <circle class="shine" cx="-2.5" cy="-2.5" r="2"/>
+  <section id="table" aria-label="The game">
+    <svg id="watch" viewBox="-60 -60 120 120" aria-hidden="true">
+      <path class="wing" d="M-30-14Q-64-52-56-8-52 14-28 6Z"/><path class="wing" d="M30-14Q64-52 56-8 52 14 28 6Z"/>
+      <circle class="skin" r="42"/>
+      <circle class="white" r="25"/>
+      <circle class="jewel" id="jewel" r="9"/>
+      <circle class="shine" cx="-3" cy="-3" r="2.6"/>
+      <path class="smile" d="M-9 32Q0 38 9 32"/>
     </svg>
-    <div id="chain"></div>
     <div id="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div id="cards"></div>
-    <div id="digits" aria-hidden="true"></div>
     <div id="star" aria-hidden="true">★</div>
     <div id="dot" aria-hidden="true"></div>
   </section>
 
-  <section id="menu" aria-label="Choose a trick">
+  <section id="menu" aria-label="Choose a game">
     <div id="offers">
-      <div class="offer">
-        <div class="gem"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="38"/><circle class="full" r="38" pathLength="1"/><circle class="jewel" r="25"/><circle class="shine" cx="-9" cy="-10" r="6"/></svg></div>
-        <button class="bill red">
-          <svg viewBox="-110 -64 220 128" aria-hidden="true">
-            <g class="back" transform="translate(-46 6) rotate(-15)"><rect x="-34" y="-47" width="68" height="94" rx="6"/></g>
-            <g class="back" transform="translate(46 6) rotate(15)"><rect x="-34" y="-47" width="68" height="94" rx="6"/></g>
-            <g class="face"><rect x="-37" y="-51" width="74" height="102" rx="6"/><text y="24" font-size="76">?</text></g>
-          </svg>
-          <h2>Your Card</h2>
-          <p>Think of one. It will name it.</p>
-        </button>
-      </div>
-      <div class="offer">
-        <div class="gem"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="38"/><circle class="full" r="38" pathLength="1"/><circle class="jewel" r="25"/><circle class="shine" cx="-9" cy="-10" r="6"/></svg></div>
-        <button class="bill teal">
-          <svg viewBox="-110 -64 220 128" aria-hidden="true">
-            <g class="face" transform="translate(-75 0)"><rect x="-22" y="-34" width="44" height="68" rx="5"/><text y="17" font-size="50">4</text></g>
-            <g class="face" transform="translate(-25 0)"><rect x="-22" y="-34" width="44" height="68" rx="5"/><text y="17" font-size="50">7</text></g>
-            <g class="back" transform="translate(25 0)"><rect x="-22" y="-34" width="44" height="68" rx="5"/></g>
-            <g class="back" transform="translate(75 0)"><rect x="-22" y="-34" width="44" height="68" rx="5"/></g>
-          </svg>
-          <h2>Your Secret Number</h2>
-          <p>Four digits, read from your eyes.</p>
-        </button>
-      </div>
-      <div class="offer">
-        <div class="gem"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rim" r="38"/><circle class="full" r="38" pathLength="1"/><circle class="jewel" r="25"/><circle class="shine" cx="-9" cy="-10" r="6"/></svg></div>
-        <button class="bill gold">
-          <svg viewBox="-110 -64 220 128" aria-hidden="true">
-            <g class="ghost" transform="translate(-62 0) rotate(-9)"><rect x="-34" y="-47" width="68" height="94" rx="6"/></g>
-            <g class="ghost" transform="translate(-22 0) rotate(-3)"><rect x="-34" y="-47" width="68" height="94" rx="6"/></g>
-            <g class="face" transform="translate(42 0) rotate(8)"><rect x="-37" y="-51" width="74" height="102" rx="6"/><text class="red" y="12" font-size="58">Q</text><text class="red suit" y="42" font-size="26">&#9829;</text></g>
-          </svg>
-          <h2>Find the Lady</h2>
-          <p>The Queen runs from your eyes.</p>
-        </button>
-      </div>
+      <button class="offer" data-game="card"><h2>Your Card</h2><p>Think of one. It names it.</p><i></i></button>
+      <button class="offer" data-game="number"><h2>Secret Number</h2><p>Four digits, read from your eyes.</p><i></i></button>
+      <button class="offer" data-game="lady"><h2>Find the Queen</h2><p>She runs from your eyes.</p><i></i></button>
+      <button class="offer" data-game="creep"><h2>Don't Look Away</h2><p>They move when you're not looking.</p><i></i></button>
+      <button class="offer" data-game="blast"><h2>Eye Blaster</h2><p>Look at it to blow it up.</p><i></i></button>
+      <button class="offer" data-game="stare"><h2>Stare Down</h2><p>Don't blink first.</p><i></i></button>
     </div>
-    <button id="rewatch" class="plain">Follow the watch again</button>
+    <button id="rewatch" class="plain">Set up my eyes again</button>
+  </section>
+
+  <section id="over" aria-label="How you did">
+    <h2 id="word"></h2>
+    <p id="points"></p>
+    <p id="unit"></p>
+    <p id="how" class="lead"></p>
+    <p id="best"></p>
   </section>
 
   <section id="says">
@@ -110,6 +70,11 @@
     <h2 id="verdict"></h2>
     <p id="why" class="small"></p>
     <div id="mind">
+      <svg id="seer" viewBox="-110 -110 220 220" aria-hidden="true">
+        <circle class="skin" r="104"/><circle class="white" r="70"/>
+        <g><circle class="pupil" r="33"/><circle class="shine" cx="-11" cy="-12" r="9"/></g>
+        <path class="lid" d="M-58 0Q0 26 58 0"/>
+      </svg>
       <h3 id="step"></h3>
       <ol id="bars" aria-hidden="true"></ol>
       <p id="count"></p>

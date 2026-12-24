@@ -22,7 +22,7 @@ const send = (res, status, body) => {
 };
 
 async function saveRun(req, res, kind) {
-  if (!/^(watch|card|number|lady)$/.test(kind)) return send(res, 400, { error: "Unknown kind of run" });
+  if (!TRICKS.includes(kind)) return send(res, 400, { error: "Unknown kind of run" });
   const parts = [];
   let size = 0;
   for await (const part of req) {
@@ -37,8 +37,8 @@ async function saveRun(req, res, kind) {
   send(res, 201, { saved });
 }
 
-const TRICKS = ["watch", "card", "number", "lady"], RESULTS = ["right", "wrong", "refused", "earlier"];
-const NUMBERS = ["sitting", "sure", "off", "rounds", "hits", "hops", "seconds", "lag", "right", "all"];
+const TRICKS = ["watch", "card", "number", "lady", "creep", "blast", "stare"], RESULTS = ["right", "wrong", "refused", "earlier"];
+const NUMBERS = ["sitting", "sure", "off", "rounds", "hits", "hops", "seconds", "points", "lag", "right", "all"];
 
 /** One line for each game: how it went, but never what the card or number was, and nothing about the eyes. */
 async function keepScore(req, res) {
@@ -79,4 +79,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, "127.0.0.1", () => console.log(`The Mind Reader: http://localhost:${PORT}`));
+server.listen(PORT, "127.0.0.1", () => console.log(`Eyes Only: http://localhost:${PORT}`));

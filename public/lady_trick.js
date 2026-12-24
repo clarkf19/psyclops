@@ -1,7 +1,7 @@
 // Trick three: find the Queen. She never lies still, and she runs when your eyes come near, so only the other people in the room can see her.
 import { shuffled } from "./cards.js";
 import { Lady } from "./lady.js";
-import * as magic from "./magic.js";
+import * as party from "./party.js";
 import { spots } from "./path.js";
 import { sound } from "./sound.js";
 import { between, clickCard, deal, gather, hush, makeCards, mood, onLook, paint, pause, put, say, show, steady, unlessStopped } from "./stage.js";
@@ -10,7 +10,7 @@ const HUNT_MS = 20000;
 const RANKS = [["A", "Ace"], ...["2", "3", "4", "5", "7", "8", "9", "10"].map((r) => [r, r]), ["J", "Jack"], ["Q", "Queen"], ["K", "King"]];
 // All hearts. A black card turning red would be easy to spot from the corner of your eye.
 const HEARTS = RANKS.map(([short, rank]) => ({ short, symbol: "\u2665", name: `${rank} of Hearts`, red: true }));
-const QUEEN = 10;
+const QUEEN = 10, HEARTS_RED = [party.C.pink, "#fff", party.C.sun];
 
 export async function ladyTrick() {
   const places = spots(show.aspect), began = performance.now();
@@ -21,14 +21,14 @@ export async function ladyTrick() {
   sound.deal();
   await pause(600);
   portrait.classList.add("up");
-  magic.burst(portrait, { n: 260, tints: magic.ROSE, hearts: true, power: 760 });
+  party.burst(portrait, { n: 60, tints: HEARTS_RED, hearts: true, power: 760, size: 13 });
   sound.turn();
   await say("This is the Queen of Hearts.", 1800);
   await say("She will be on the table, face up. Find her, then press Space.", 3000);
   hush();
   gather([portrait]);
   await pause(500);
-  magic.still();
+  party.still();
 
   // faces[i] is the card lying at place i. Cards never move here. They only change faces.
   // She starts in a corner, because everyone starts by looking at the middle.
@@ -73,7 +73,7 @@ export async function ladyTrick() {
   cards[picked].classList.add("up");
   sound.turn();
   await pause(700);
-  const petals = () => magic.burst(cards[lady.at], { n: 620, tints: magic.ROSE, hearts: true, power: 900 });
+  const petals = () => party.burst(cards[lady.at], { n: 110, tints: HEARTS_RED, hearts: true, power: 1000, size: 15 });
   if (caught) {
     cards[picked].classList.add("lady");
     petals();

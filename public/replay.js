@@ -6,11 +6,8 @@ const SPEED = 1.5;
 const TAIL_MS = 1100; // how long the light behind your eyes lasts
 const STAGE = { left: 0.03, top: 0.17, size: 0.6 }; // where the small stage stands, as in style.css
 
-// A copy of the eye on the poster. It looks where you looked, and blinks when you blinked.
-const seer = $("eye").cloneNode(true), pupil = seer.querySelector("g");
-seer.id = "seer";
-pupil.removeAttribute("id");
-$("step").before(seer);
+// A one-eyed monster that looks where you looked, and blinks when you blinked.
+const seer = $("seer"), pupil = seer.querySelector("g");
 
 /** Plays the takes over and over. Returns a way to stop. */
 export function replay({ takes, faces, kind, names, reds = [], truth = [] }) {
@@ -64,7 +61,7 @@ export function replay({ takes, faces, kind, names, reds = [], truth = [] }) {
     pen.clip();
     pen.drawImage(heat, left, top, wide, tall);
     const tail = line.filter((p) => p.t <= t && p.t > t - TAIL_MS), head = tail.at(-1);
-    for (const [colour, thick] of [["rgb(226 73 44 / 0.28)", 17], ["#c2341d", 8], ["#ffd98a", 3]]) tail.forEach((p, i) => {
+    for (const [colour, thick] of [["rgb(226 73 44 / 0.28)", 17], ["#ff5a3c", 9], ["#ffe14d", 3]]) tail.forEach((p, i) => {
       if (!i) return;
       pen.strokeStyle = colour;
       pen.lineWidth = 1 + thick * (1 - (t - p.t) / TAIL_MS) ** 1.5;
@@ -78,8 +75,8 @@ export function replay({ takes, faces, kind, names, reds = [], truth = [] }) {
     const x = Math.min(left + wide, Math.max(left, head.x)), y = Math.min(top + tall, Math.max(top, head.y)), r = 0.021 * innerWidth;
     const across = x - from[0], down = y - from[1], far = Math.hypot(across, down) || 1, nx = -down / far, ny = across / far;
     const beam = pen.createLinearGradient(...from, x, y);
-    beam.addColorStop(0, "rgb(255 214 130 / 0.5)");
-    beam.addColorStop(1, "rgb(255 190 80 / 0.22)");
+    beam.addColorStop(0, "rgb(255 225 77 / 0.75)");
+    beam.addColorStop(1, "rgb(255 225 77 / 0.35)");
     pen.fillStyle = beam;
     pen.beginPath();
     pen.moveTo(from[0] + 3 * nx, from[1] + 3 * ny);
@@ -89,12 +86,12 @@ export function replay({ takes, faces, kind, names, reds = [], truth = [] }) {
     pen.fill();
     pen.beginPath();
     pen.arc(x, y, r, 0, 7);
-    pen.fillStyle = "rgb(255 205 100 / 0.3)";
-    pen.strokeStyle = "#c2341d";
-    pen.lineWidth = 3;
+    pen.fillStyle = "rgb(255 225 77 / 0.4)";
+    pen.strokeStyle = "#1b1330";
+    pen.lineWidth = 4;
     pen.fill();
     pen.stroke();
-    pupil.setAttribute("transform", `translate(${(across / far) * 46} ${Math.max(-1, Math.min(1, (y - top) / tall * 2 - 1)) * 26})`);
+    pupil.setAttribute("transform", `translate(${(across / far) * 32} ${Math.max(-1, Math.min(1, (y - top) / tall * 2 - 1)) * 24})`);
   }
 
   async function play(take) {
@@ -107,7 +104,7 @@ export function replay({ takes, faces, kind, names, reds = [], truth = [] }) {
     take.set(cards);
     await wait(850);
     const box = seer.getBoundingClientRect();
-    from = [box.x + 0.4 * box.width, box.y + box.height / 2];
+    from = [box.x + 0.35 * box.width, box.y + box.height / 2];
     const seen = take.looks.filter((l) => l.gaze && !l.blink);
     const line = seen.map((l, i) => { // each point is averaged with its neighbours, to calm the jitter
       const near = seen.slice(Math.max(0, i - 1), i + 2), mean = (d) => near.reduce((a, n) => a + n.gaze[d], 0) / near.length;

@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, "out");
-const SCENES = ["card", "number", "lady", "moved", "small", "never-looks", "changes-mind", "looks-away", "seat", "blocked"];
+const SCENES = ["card", "number", "lady", "moved", "small", "never-looks", "changes-mind", "looks-away", "seat", "blocked", "creep", "blast", "stare"];
 const scene = process.argv[2];
 
 if (!scene) {
@@ -95,7 +95,7 @@ async function begin() {
 async function choose(trick, name) {
   await person({ wants: trick });
   await until("the menu", () => page.evaluate(() => document.body.dataset.scene === "menu"), 90000);
-  await until("the jewels", () => page.evaluate(() => document.body.classList.contains("lit")));
+  await until("the tiles", () => page.evaluate(() => document.body.classList.contains("lit")));
   const from = Date.now();
   if (name) { await page.waitForTimeout(900); await picture(name); }
   await until("the trick to be chosen", () => page.evaluate(() => document.querySelector(".offer.taken") !== null), 15000);
@@ -121,16 +121,16 @@ async function playCard(round, { pretendWrong = false } = {}) {
   const { names, secret } = await pickCard(), first = round === 1 && scene === "card";
   const [box, curtain] = await page.evaluate(async () => {
     const b = document.querySelector(".card.up .front").getBoundingClientRect();
-    return [[b.width, b.height], (await import("./magic.js")).busy()];
+    return [[b.width, b.height], (await import("./party.js")).busy()];
   });
   assert.ok(box[1] > 100 && Math.abs(box[0] / box[1] - 0.72) < 0.02, `the cards should look like cards, not ${box}`);
-  assert.equal(curtain, false, "the curtains should be open");
+  assert.equal(curtain, false, "the big eyelids should be open");
   if (first) await picture("2-pick");
   await press("I've got one");
   if (first) {
     await page.waitForSelector("#star.on", { timeout: 20000 });
     await page.waitForTimeout(250);
-    assert.equal(await page.evaluate(async () => (await import("./magic.js")).busy()), false, "nothing should be flying about while it reads their eyes");
+    assert.equal(await page.evaluate(async () => (await import("./party.js")).busy()), false, "nothing should be flying about while it reads their eyes");
     await picture("3-star");
     await until("the cards", () => page.evaluate(() => document.querySelectorAll(".card.up").length === 12));
     await page.waitForTimeout(700);
@@ -228,6 +228,26 @@ async function playLady(round, { early = 0 } = {}) {
   if (!early) assert.ok(moves >= 30 && Math.max(0, ...glimpses) < 330, "she should get away");
 }
 
+const wins = (trick) => scores().filter((s) => s.trick === trick).map((s) => s.result);
+/** One arcade game, from the instructions to the points. */
+async function playArcade(game, round) {
+  if (round === 1) {
+    await until("the game to start", () => page.evaluate(() => document.body.classList.contains("playing")), 60000);
+    for (const [i, ms] of [1500, 5000, 6000].entries()) { await page.waitForTimeout(ms); await picture(`${i + 1}-play`); }
+  }
+  await until("the end", async () => {
+    if (round === 2 && !shot && game === "creep" && await page.evaluate(async () => (await import("./stage.js")).show.targets().some((t) => t[2] > 0.85))) { shot = true; await page.waitForTimeout(900); await picture("4-boo"); }
+    return page.evaluate(() => document.body.dataset.scene === "over");
+  }, 110000);
+  await page.waitForTimeout(1300);
+  await picture(`5-over-${round}`);
+  const [word, points, best] = await Promise.all([read("#word"), read("#points"), read("#best")]), run = latest(game);
+  report.push(`   ${game} ${round}: "${word}" ${points} ${await read("#unit")}. ${best}`);
+  assert.equal(run.points, Number(points));
+  return { word, points: Number(points) };
+}
+let shot = false;
+
 // ---------- The scenes ----------
 
 const scenes = {
@@ -266,7 +286,7 @@ const scenes = {
     await press("Play again");
     await playLady(2, { early: 4000 });
     kept("lady", ["right", "wrong"]);
-    await press("Another trick");
+    await press("Another game");
     await choose(0);
     await pickCard();
   },
@@ -277,7 +297,7 @@ const scenes = {
     await person({ shift: [18, 12, 25] });
     await choose(0);
     await playCard(1);
-    await press("Another trick");
+    await press("Another game");
     await choose(1);
     await playNumber(2);
   },
@@ -287,7 +307,7 @@ const scenes = {
     await choose(1, "1-menu");
     await playNumber(1);
     tellLesson();
-    await press("Another trick");
+    await press("Another game");
     await choose(2);
     await playLady(1);
   },
@@ -352,10 +372,51 @@ const scenes = {
     assert.ok(usual < 4);
     await picture("dot");
   },
+  async creep() { // looks at whichever monster is closest, then falls asleep
+    await arrive();
+    await begin();
+    await choose(3, "0-menu");
+    await playArcade("creep", 1);
+    await press("Play again");
+    await person({ dozes: true });
+    const { points } = await playArcade("creep", 2);
+    assert.ok(points < 20, "nobody can hold them off without looking");
+    kept("creep", [(await wins("creep"))[0], "wrong"]);
+  },
+  async blast() {
+    await arrive();
+    await begin();
+    await choose(4);
+    const { points } = await playArcade("blast", 1);
+    assert.ok(points >= 12, `it should hit what they look at, not just ${points}`);
+    await press("Play again");
+    await person({ dozes: true });
+    const asleep = await playArcade("blast", 2);
+    assert.ok(asleep.points < points / 2, "it should not aim by itself");
+    await press("Another game");
+    await until("the menu", () => page.evaluate(() => document.body.dataset.scene === "menu"));
+  },
+  async stare() {
+    await arrive();
+    await begin();
+    await person({ stares: true });
+    await choose(5);
+    const won = await playArcade("stare", 1);
+    assert.match(won.word, /Champion/);
+    assert.ok(won.points > 15);
+    await press("Play again");
+    await mood("quiet playing");
+    await page.waitForTimeout(3000);
+    await person({ stares: false }); // blinks
+    const lost = await playArcade("stare", 2);
+    assert.match(lost.word, /You blinked/);
+    assert.ok(lost.points > 2.5 && lost.points < 4.5, `it should notice the blink at once, not after ${lost.points} s`);
+    kept("stare", ["right", "wrong"]);
+  },
   async seat() {
     await arrive({ here: false });
     await hint(/can't see your face/);
-    assert.equal(await page.$eval("#hint", (h) => getComputedStyle(h).color), "rgb(33, 26, 20)", "dark words on the bright stage");
+    assert.equal(await page.$eval("#hint", (h) => getComputedStyle(h).color), "rgb(27, 19, 48)", "dark words on the bright stage");
     assert.equal(await page.isEnabled("#begin"), false);
     await person({ here: true, shift: [0, 0, 420] });
     await hint(/closer/);

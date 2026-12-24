@@ -1,7 +1,7 @@
 // What every trick shares: the table, the words, the buttons, and what the eyes did lately.
 import { Eyes } from "./eyes.js";
-import * as magic from "./magic.js";
-import { MOMENT_MS, slideOf } from "./reader.js";
+import * as party from "./party.js";
+import { MOMENT_MS, Reader, slideOf } from "./reader.js";
 import { sound, speak } from "./sound.js";
 
 export const $ = (id) => document.getElementById(id);
@@ -10,8 +10,11 @@ export const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1
 export const round = (list, n = 5) => Array.from(list, (v) => Number(v.toFixed(n)));
 export const SCREEN_CM = 34.5; // width of a 16-inch laptop screen, only used to describe distances
 
-/** What it knows about this person on this screen. slide: how far the readings have moved since the watch. */
-export const show = { aspect: 0.625, learned: null, spread: null, slide: undefined, lesson: "", canSave: false };
+/**
+ * What it knows about this person on this screen. slide: how far the readings have moved since the lesson.
+ * targets: what there is to look at in an arcade game, for the tests, as [x, y, how urgent] in pixels.
+ */
+export const show = { aspect: 0.625, learned: null, spread: null, slide: undefined, lesson: "", canSave: false, targets: () => [] };
 
 // ---------- The eyes ----------
 
@@ -94,10 +97,10 @@ export function ask(...labels) {
 }
 
 /**
- * Resolves with the one they rest their eyes on. Each fills up as they look at it.
- * They hang at the top with nothing above them, so a reading that is too high still counts.
+ * Resolves with the one they rest their eyes on. The nearest one fills up while they look at it, and the others empty.
+ * tell(i, full) is called as they fill.
  */
-export function lookedAt(targets, ms = 1300) {
+export function lookedAt(targets, tell, ms = 1400) {
   const full = targets.map(() => 0);
   let last = performance.now(), off;
   const chosen = new Promise((resolve) => {
@@ -106,15 +109,50 @@ export function lookedAt(targets, ms = 1300) {
       last = l.t;
       if (!l.gaze || l.blink) return;
       const [x, y] = steady(l.gaze).map((v) => v * innerWidth);
+      const far = targets.map((el) => { const b = el.getBoundingClientRect(); return Math.hypot(x - b.x - b.width / 2, y - b.y - b.height / 2) / innerWidth; });
+      const nearest = far.indexOf(Math.min(...far));
       targets.forEach((el, i) => {
-        const box = el.getBoundingClientRect(), far = Math.hypot(x - box.x - box.width / 2, Math.max(0, y - box.y - box.height / 2)) / innerWidth;
-        full[i] = Math.min(1, Math.max(0, full[i] + (far < 0.14 ? gap : -2 * gap) / ms));
-        el.style.setProperty("--look", full[i]);
+        full[i] = Math.min(1, Math.max(0, full[i] + (i === nearest && far[i] < 0.2 ? gap : -2 * gap) / ms));
+        tell(i, full[i]);
         if (full[i] === 1) resolve(i);
       });
     });
   });
-  return { chosen, off() { off(); targets.forEach((el) => el.style.setProperty("--look", 0)); } };
+  return { chosen, off() { off(); targets.forEach((el, i) => tell(i, 0)); } };
+}
+
+/** Before an arcade game: a look at the star shows how far the readings have slid, and then 3, 2, 1. */
+export async function ready() {
+  mood("quiet");
+  hush();
+  await pause(350);
+  const middleLooks = await star(), centre = [0.5, show.aspect / 2];
+  await pause(200); // the last looks are still on their way
+  const reader = new Reader([centre], show.spread, show.aspect, { slide: show.slide });
+  reader.sawThemLookAt(centre, middleLooks.looks());
+  show.slide = reader.slide;
+  mood("quiet", "centred", "huge");
+  for (const n of [3, 2, 1]) {
+    $("line").textContent = n;
+    sound.count(n);
+    await pause(620);
+  }
+  hush();
+  sound.count(0);
+}
+
+/** Follows their eyes during an arcade game. */
+export function follow() {
+  let at = null, seenAt = performance.now();
+  const me = { shut: false, get eyes() { return performance.now() - seenAt < 600 ? at : null; } };
+  me.off = onLook((l) => {
+    me.shut = Boolean(l.seen && l.blink);
+    if (!l.gaze || l.blink) return;
+    const now = steady(l.gaze), jumped = !at || Math.hypot(now[0] - at[0], now[1] - at[1]) > 0.12;
+    at = jumped ? now : at.map((v, d) => v + 0.55 * (now[d] - v)); // calm the jitter, but keep up with a jump
+    seenAt = performance.now();
+  });
+  return me;
 }
 
 // ---------- Cards ----------
@@ -177,7 +215,7 @@ export function clickCard(cards, wrong = -1) {
 
 /** Everyone looks at the star, so it shows how far the readings have slid. Returns a way to read them a little later. */
 export async function star() {
-  magic.still(); // nothing may pull their eyes away while it is reading them
+  party.still(); // nothing may pull their eyes away while it is reading them
   const at = performance.now();
   sound.star();
   $("star").classList.add("on");

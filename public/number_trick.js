@@ -1,5 +1,5 @@
 // Trick two: make up a secret number, and it reads it from your eyes.
-import * as magic from "./magic.js";
+import * as party from "./party.js";
 import { BEATS, LEAST, MOST, OVER_MS, SKIP_MS, SURE, digitSpots, guess, nextOrder } from "./number.js";
 import { Reader } from "./reader.js";
 import { sound, speak } from "./sound.js";
@@ -86,34 +86,34 @@ export async function numberTrick() {
     return { trick: "number", refused: true, score: { rounds: rounds.length } };
   }
 
-  // The reveal. The lights go down, and a storm of dust writes the number, one digit at a time.
+  // The reveal. Four monsters each hide one digit, and show it one at a time.
   mood("quiet", "dark", "reveal");
   cards.forEach((c) => c.remove());
-  const written = best.digits.map((d) => Object.assign(document.createElement("b"), { textContent: d }));
-  $("digits").replaceChildren(...written);
-  magic.around(innerWidth / 2, 0.42 * innerHeight);
-  magic.gale(7600);
+  const r = Math.min(innerWidth * 0.092, innerHeight * 0.2);
+  const four = best.digits.map((_, i) => party.bring({
+    kind: [0, 1, 4, 5][i], c: [party.C.blue, party.C.sun, party.C.tomato, party.C.mint][i], eyes: [2, 1, 3, 2][i], seed: i * 1.3, text: "?", look: "you",
+    x: innerWidth * (0.5 + (i - 1.5) * 0.215), y: -2 * r, r, to: { y: innerHeight * 0.42 },
+  }, { wait: 130 * i }));
   sound.drum(2.6);
   await say(best.sure >= SURE ? "I have it." : "You're hard to read, but I think I have it.", 1900);
   await say("Your number is", 900);
   for (const [i, d] of best.digits.entries()) {
-    const { at, tall, font } = magic.inkOf(written[i]);
-    magic.form(String(d), at, tall, { font, share: 1 / (4 - i) });
-    await pause(420);
-    written[i].className = "on";
+    Object.assign(four[i], { text: String(d), puff: 0.4 });
+    party.burst([four[i].x, four[i].y], { n: 46, power: 760 });
     sound.lock();
     speak(NAMES[d]);
     await pause(i < 3 ? 780 : 600);
   }
+  party.shower();
+  for (const m of four) m.hops = true;
   sound.reveal();
   $("line").textContent = `Your number is ${best.digits.join(" ")}.`;
   await pause(500);
   mood("dark", "reveal");
   let truth = best.digits;
   const said = await ask("That's my number", "Not quite");
-  $("digits").replaceChildren();
   if (said === 1) {
-    magic.still();
+    party.still();
     mood("choosing");
     cards = makeCards(DIGITS);
     layOut(cards, places);
