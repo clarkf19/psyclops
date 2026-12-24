@@ -222,10 +222,10 @@ async function playLady(round, { early = 0 } = {}) {
   await knew();
   await page.waitForTimeout(4200);
   await picture(`5-knew-${round}`);
-  const run = latest("lady"), glimpses = await page.evaluate(() => window.pretend.glimpses);
-  report.push(`   lady ${round}: she moved ${run.hops.length} times in ${((run.to - run.from) / 1000).toFixed(0)} s. They looked right at her ${glimpses.length} times, at most for ${Math.max(0, ...glimpses)} ms`);
-  assert.equal(await read("#verdict"), early ? "You caught her" : `She moved ${run.hops.length} times`);
-  if (!early) assert.ok(run.hops.length >= 8 && Math.max(0, ...glimpses) < 330, "she should get away");
+  const run = latest("lady"), moves = run.hops.filter((h) => h.lady).length, glimpses = await page.evaluate(() => window.pretend.glimpses);
+  report.push(`   lady ${round}: she moved ${moves} times in ${((run.to - run.from) / 1000).toFixed(0)} s. They looked right at her ${glimpses.length} times, at most for ${Math.max(0, ...glimpses)} ms`);
+  assert.equal(await read("#verdict"), early ? "You caught her" : `She moved ${moves} times`);
+  if (!early) assert.ok(moves >= 30 && Math.max(0, ...glimpses) < 330, "she should get away");
 }
 
 // ---------- The scenes ----------

@@ -50,3 +50,34 @@ for (const [name, how, atMost] of [["a quick camera", { miss: 2.6, late: 120 }, 
     }
   });
 }
+
+/**
+ * Someone sharp: they know her from the corner of an eye, press Space at once, and click where they last saw her.
+ * `notice` is how long she must lie still for them to know her. Returns whether they caught her.
+ */
+function pounce(r, { late = 150, notice = 200, reach = 0.55 } = {}) {
+  let queen = [0, 3, 8, 11][Math.floor(r() * 4)], here = [0.5, 0.31], until = 250, since = 0, saw = -1, press = Infinity;
+  const lady = new Lady(at, queen, r), past = [];
+  for (let t = 0; t < 20000; t += 11) {
+    if (t >= until) { here = at[Math.floor(r() * 12)]; until = t + 250 + 200 * r(); }
+    past.push(here);
+    const then = past[past.length - 1 - Math.round(late / 11)];
+    if (t % 33 < 11 && then && lady.look(t, then.map((v) => v + 0.05 * r.bell())) >= 0) { queen = lady.at; since = t; }
+    if (t - since >= notice && apart(at[queen], here) < reach) {
+      saw = queen;
+      if (press === Infinity) press = t + 330 + 200 * r(); // deciding, then moving a finger
+    }
+    if (t >= press) return saw === queen;
+  }
+  return false;
+}
+
+test("spotting her from the corner of your eye is not enough", () => {
+  // Knowing a small letter from the corner of an eye takes about a fifth of a second. 120 ms is faster than people
+  // manage, and shows where hiding stops working: someone who always sees her at once can only be slowed down.
+  for (const [notice, atMost] of [[120, 0.4], [200, 0.1], [260, 0.03]]) {
+    const r = random(5), games = 2000, caught = Array.from({ length: games }, () => pounce(r, { notice })).filter(Boolean).length / games;
+    console.log(`    known after ${notice} ms: caught her ${(100 * caught).toFixed(1)}% of the time`);
+    assert.ok(caught <= atMost, "she should be gone before they can press Space"); // a blind guess is right 8% of the time
+  }
+});

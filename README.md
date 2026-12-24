@@ -4,7 +4,7 @@ Three magic tricks that read your eyes through an ordinary webcam.
 
 - **Your Card.** Pick one of twelve cards in your head and tell nobody. The cards shuffle a few times, then it names yours.
 - **Your Secret Number.** Make up four digits. It works them out from where you look.
-- **Find the Lady.** The Queen is on the table, face up. She moves whenever your eyes come near, so everyone watching can
+- **Find the Lady.** The Queen is on the table, face up. She never lies still, and runs when your eyes come near, so everyone watching can
   see her except you.
 
 First a pocket watch swings across the screen and you follow it for about 25 seconds. That is how it learns your eyes.
@@ -34,7 +34,7 @@ Keys: **V** shows a dot where it thinks you are looking, and **M** turns the sou
 | Learning your eyes | Kernel ridge regression maps those numbers to a place on the screen, from the time you spent following the watch. It works out how far your eyes trail the watch, and picks its settings on parts of the swing it was not taught with. | `public/gaze.js` |
 | Reading your mind | Bayesian reasoning tracks two unknowns together: which card or digit it is, and how far the readings have slid because you moved. It allows for searching, glances away and staring at a wrong one. | `public/reader.js` |
 | Choosing the shuffle | Cards that are still in the running are dealt far apart, so each look tells it more. Digits stay in counting order, so they are quick to find, but each round starts from a different one. | `public/cards.js`, `public/number.js` |
-| Hiding the Queen | She leaves when your eyes come within a third of the screen, and goes somewhere far away that you have just checked. | `public/lady.js` |
+| Hiding the Queen | She moves four or five times a second, sooner if your eyes come within a third of the screen, and goes somewhere far away that you have just checked. Two other cards change with her, so a change never gives her away. | `public/lady.js` |
 
 The curtains and dust are WebGL shaders in `public/magic.js`. The dust and curtains always stop while your eyes are being read,
 so they can't pull your eyes away or slow the camera down.

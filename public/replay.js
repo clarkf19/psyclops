@@ -115,7 +115,7 @@ export function replay({ takes, faces, kind, names, reds = [], truth = [] }) {
     });
     const cues = [
       ...(take.thinking || []).map(([t, belief, slot = 0]) => [t, () => { think(belief, slot); if (take.titles) $("step").textContent = take.titles[slot]; }]),
-      ...(take.cues || []).map(([t, act]) => [t, () => { act(cards); $("count").textContent = ++count; }]),
+      ...(take.cues || []).map(([t, act]) => [t, () => { if (act(cards)) $("count").textContent = ++count; }]),
     ];
     const began = performance.now();
     await new Promise((over) => requestAnimationFrame(function frame() {

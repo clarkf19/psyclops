@@ -1,4 +1,4 @@
-// Trick three: find the Queen. She moves whenever your eyes come near, so only the other people in the room can see her.
+// Trick three: find the Queen. She never lies still, and she runs when your eyes come near, so only the other people in the room can see her.
 import { shuffled } from "./cards.js";
 import { Lady } from "./lady.js";
 import * as magic from "./magic.js";
@@ -38,16 +38,23 @@ export async function ladyTrick() {
   await pause(300);
   await deal(cards, places, places.map((_, i) => i));
 
-  const from = performance.now(), hops = [];
+  const from = performance.now(), hops = []; // hops holds every change on the table. `lady` marks hers, `ran` the ones your eyes caused.
+  let eyes = [0.5, show.aspect / 2];
   const lady = new Lady(places, corner);
   const off = onLook((l) => {
-    if (!l.gaze || l.blink) return;
-    const old = lady.at, eyes = steady(l.gaze), to = lady.look(l.t, eyes);
+    if (l.gaze && !l.blink) eyes = steady(l.gaze); // she keeps moving while they blink
+    const old = lady.at, to = lady.look(l.t, eyes);
     if (to < 0) return;
+    const [a, b] = lady.decoys(eyes, old), t = performance.now();
+    if (b !== undefined) {
+      [faces[a], faces[b]] = [faces[b], faces[a]];
+      swap(cards, faces, a, b, 90);
+      hops.push({ t, from: a, to: b });
+    }
     [faces[old], faces[to]] = [faces[to], faces[old]];
     const close = Math.hypot(places[old][0] - eyes[0], places[old][1] - eyes[1]) < 0.13;
-    swap(cards, faces, old, to, close ? 0 : 140);
-    hops.push({ t: performance.now(), from: old, to });
+    swap(cards, faces, old, to, close ? 0 : 90);
+    hops.push({ t, from: old, to, lady: true, ran: lady.ran });
   });
   let key;
   const found = await unlessStopped(Promise.race([
@@ -82,14 +89,14 @@ export async function ladyTrick() {
   }
   hush();
 
-  const seconds = Math.round((to - from) / 1000);
+  const seconds = Math.round((to - from) / 1000), moves = hops.filter((h) => h.lady).length, ran = hops.filter((h) => h.ran).length;
   let table = [], plays = 0; // who lies where during the replay, and how often it has run
   return {
     trick: "lady", right: !caught,
-    verdict: caught ? "You caught her" : `She moved ${hops.length} times`,
+    verdict: caught ? "You caught her" : `She moved ${moves} times`,
     why: "The line is where I think you looked. The gold card is the Queen.",
-    note: `In ${seconds} seconds, she left ${hops.length} times because your eyes were getting close.`,
-    score: { hops: hops.length, seconds },
+    note: `In ${seconds} seconds she moved ${moves} times, and ${ran} of those were to get away from your eyes.`,
+    score: { hops: moves, seconds },
     names: [], faces: start, kind: "small",
     takes: [{
       title: "Watch her run", from, to, looks,
@@ -101,9 +108,11 @@ export async function ladyTrick() {
       cues: hops.map((h) => [h.t, (cards) => {
         [table[h.from], table[h.to]] = [table[h.to], table[h.from]];
         swap(cards, table, h.from, h.to, 0);
+        if (!h.lady) return false; // only her own moves are counted
         cards[h.from].classList.remove("lady");
         cards[h.to].classList.add("lady");
-        if (plays === 1) sound.vanish(); // it repeats, and that would soon be annoying
+        if (plays === 1 && h.ran) sound.vanish(); // it repeats, and that would soon be annoying
+        return true;
       }]),
     }],
     run: { start: start.map((f) => f.name), hops, found, picked, at: lady.at, caught, began, from, to },

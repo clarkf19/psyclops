@@ -156,7 +156,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outl
 .dark.reveal .card.up .front { box-shadow: 0 0 0 1px rgb(33 26 20 / 0.28), 0 0 70px rgb(255 208 120 / 0.55); }
 .dark.reveal .card.lady .front { box-shadow: 0 0 0 8px #f0b63c, 0 0 90px rgb(255 196 84 / 0.95); }
 /* Small letters, so you can only read a card by looking right at it. */
-.card.small .front { font-size: calc(var(--card-h) * 0.17); }
+.card.small .front { font-size: calc(var(--card-h) * 0.14); }
 .card.small .front span { inset: auto 0 27%; font-size: calc(var(--card-h) * 0.12); }
 .hunting .card .turn { animation: sway 2.3s ease-in-out infinite alternate; }
 .hunting .card:nth-child(3n) .turn { animation-duration: 1.9s; animation-delay: -1.1s; }
